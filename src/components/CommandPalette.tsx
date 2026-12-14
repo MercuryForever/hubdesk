@@ -9,12 +9,15 @@ import {
   ListTodo,
   Moon,
   Plus,
+  RefreshCw,
+  Settings,
   Sun,
   Terminal,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { db } from '../lib/db';
+import { useSyncStore } from '../store/sync';
 import { useUI } from '../store/ui';
 
 const itemCls =
@@ -28,6 +31,7 @@ export default function CommandPalette() {
   const vimMode = useUI((s) => s.vimMode);
   const setVimMode = useUI((s) => s.setVimMode);
   const setShortcutsOpen = useUI((s) => s.setShortcutsOpen);
+  const syncConfigured = useSyncStore((s) => s.configured);
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
 
@@ -53,6 +57,7 @@ export default function CommandPalette() {
       { id: 'nav-todos', label: '前往：待办', icon: ListTodo, run: () => navigate('/todos') },
       { id: 'nav-notes', label: '前往：笔记', icon: FileText, run: () => navigate('/notes') },
       { id: 'nav-bookmarks', label: '前往：书签导航', icon: Bookmark, run: () => navigate('/bookmarks') },
+      { id: 'nav-settings', label: '前往：设置', icon: Settings, run: () => navigate('/settings') },
       { id: 'new-todo', label: '新建待办', icon: ListPlus, run: () => navigate(`/todos?new=${Date.now()}`) },
       { id: 'new-note', label: '新建笔记', icon: FilePlus2, run: () => navigate(`/notes?new=${Date.now()}`) },
       { id: 'new-bookmark', label: '新建书签', icon: Plus, run: () => navigate(`/bookmarks?new=${Date.now()}`) },
@@ -69,8 +74,20 @@ export default function CommandPalette() {
         run: () => setVimMode(!vimMode),
       },
       { id: 'shortcuts', label: '查看快捷键', icon: Keyboard, run: () => setShortcutsOpen(true) },
+      ...(syncConfigured
+        ? [
+            {
+              id: 'sync-now',
+              label: '立即同步',
+              icon: RefreshCw,
+              run: () => {
+                void useSyncStore.getState().syncNow();
+              },
+            },
+          ]
+        : []),
     ],
-    [navigate, theme, toggleTheme, vimMode, setVimMode, setShortcutsOpen],
+    [navigate, theme, toggleTheme, vimMode, setVimMode, setShortcutsOpen, syncConfigured],
   );
 
   const q = search.trim().toLowerCase();

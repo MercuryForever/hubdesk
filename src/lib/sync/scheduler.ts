@@ -1,0 +1,91 @@
+import { useSyncStore } from '../../store/sync';
+import { db } from '../db';
+import { isConfigComplete, loadConfig } from './config';
+import { isNotifySuppressed, notifyLocalChange, onLocalChange } from './events';
+
+const CHANGE_DEBOUNCE_MS = 2500;
+const PERIODIC_SYNC_MS = 60_000;
+const STARTUP_SYNC_DELAY_MS = 600;
+
+let hooksRegistered = false;
+
+function registerChangeHooks(): void {
+  const mark = () => {
+    if (!isNotifySuppressed()) notifyLocalChange();
+  };
+  db.todos.hook('creating', mark);
+  db.todos.hook('updating', mark);
+  db.todos.hook('deleting', mark);
+  db.notes.hook('creating', mark);
+  db.notes.hook('updating', mark);
+  db.notes.hook('deleting', mark);
+  db.bookmarks.hook('creating', mark);
+  db.bookmarks.hook('updating', mark);
+  db.bookmarks.hook('deleting', mark);
+  db.tombstones.hook('creating', mark);
+  db.tombstones.hook('updating', mark);
+  db.tombstones.hook('deleting', mark);
+}
+
+function markOfflineIfConfigured(): void {
+  if (useSyncStore.getState().configured) {
+    useSyncStore.setState({ status: 'offline', lastError: '当前处于离线状态，联网后会自动同步' });
+  }
+}
+
+export function startAutoSync(): () => void {
+  if (!hooksRegistered) {
+    hooksRegistered = true;
+    registerChangeHooks();
+  }
+  useSyncStore.getState().refresh();
+
+  const triggerAutoSync = () => {
+    const config = loadConfig();
+    if (!isConfigComplete(config)) {
+      useSyncStore.setState({ configured: false, status: 'unconfigured' });
+      return;
+    }
+    if (!config.autoSync) return;
+    void useSyncStore.getState().syncNow();
+  };
+
+  let changeTimer: number | undefined;
+  const unsubscribeChange = onLocalChange(() => {
+    const config = loadConfig();
+    if (!isConfigComplete(config) || !config.autoSync) return;
+    window.clearTimeout(changeTimer);
+    changeTimer = window.setTimeout(triggerAutoSync, CHANGE_DEBOUNCE_MS);
+  });
+
+  const onOnline = () => triggerAutoSync();
+  const onOffline = () => markOfflineIfConfigured();
+  const onVisibilityChange = () => {
+    if (document.visibilityState === 'visible') triggerAutoSync();
+  };
+
+  window.addEventListener('online', onOnline);
+  window.addEventListener('offline', onOffline);
+  document.addEventListener('visibilitychange', onVisibilityChange);
+
+  const interval = window.setInterval(() => {
+    if (document.visibilityState === 'visible') triggerAutoSync();
+  }, PERIODIC_SYNC_MS);
+
+  let startupTimer: number | undefined;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    markOfflineIfConfigured();
+  } else {
+    startupTimer = window.setTimeout(triggerAutoSync, STARTUP_SYNC_DELAY_MS);
+  }
+
+  return () => {
+    window.clearTimeout(changeTimer);
+    window.clearTimeout(startupTimer);
+    window.clearInterval(interval);
+    unsubscribeChange();
+    window.removeEventListener('online', onOnline);
+    window.removeEventListener('offline', onOffline);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+  };
+}

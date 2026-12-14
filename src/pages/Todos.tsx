@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Calendar as CalendarIcon, Check, ListTodo, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { db, uid } from '../lib/db';
+import { db, deleteTodo, uid } from '../lib/db';
 import { formatDue, isOverdue, todayStr } from '../lib/date';
 import { parseQuickAdd } from '../lib/quickAdd';
 import type { Priority, Todo } from '../lib/types';
@@ -211,7 +211,7 @@ export default function TodosPage() {
                     highlighted={t.id === focusId}
                     onToggle={() => void toggleTodo(t)}
                     onEdit={() => setEditingId(t.id)}
-                    onDelete={() => void db.todos.delete(t.id)}
+                    onDelete={() => void deleteTodo(t.id)}
                   />
                 ),
               )}

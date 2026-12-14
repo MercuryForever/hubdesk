@@ -3,8 +3,10 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import CommandPalette from './components/CommandPalette';
 import Layout from './components/Layout';
 import ShortcutsDialog from './components/ShortcutsDialog';
+import { startAutoSync } from './lib/sync/scheduler';
 import BookmarksPage from './pages/Bookmarks';
 import NotesPage from './pages/Notes';
+import SettingsPage from './pages/Settings';
 import TodosPage from './pages/Todos';
 import { useUI } from './store/ui';
 
@@ -16,6 +18,8 @@ export default function App() {
     document.documentElement.style.colorScheme = theme;
   }, [theme]);
 
+  useEffect(() => startAutoSync(), []);
+
   return (
     <>
       <Routes>
@@ -24,6 +28,7 @@ export default function App() {
           <Route path="todos" element={<TodosPage />} />
           <Route path="notes" element={<NotesPage />} />
           <Route path="bookmarks" element={<BookmarksPage />} />
+          <Route path="settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/todos" replace />} />
         </Route>
       </Routes>

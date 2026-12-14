@@ -1,13 +1,28 @@
-import { Bookmark, Command, FileText, Keyboard, ListTodo, Moon, Sun } from 'lucide-react';
+import {
+  AlertTriangle,
+  Bookmark,
+  Cloud,
+  CloudOff,
+  Command,
+  FileText,
+  Keyboard,
+  ListTodo,
+  Moon,
+  RefreshCw,
+  Settings,
+  Sun,
+} from 'lucide-react';
 import { useEffect } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { cn } from '../lib/utils';
+import { cn, formatTime } from '../lib/utils';
+import { syncStatusLabel, useSyncStore } from '../store/sync';
 import { useUI } from '../store/ui';
 
 const navItems = [
   { to: '/todos', label: '待办', icon: ListTodo },
   { to: '/notes', label: '笔记', icon: FileText },
   { to: '/bookmarks', label: '书签导航', icon: Bookmark },
+  { to: '/settings', label: '设置', icon: Settings },
 ];
 
 const sideBtnCls =
@@ -43,7 +58,7 @@ export default function Layout() {
         return;
       }
       if (pendingG !== null && Date.now() - pendingG < 1200) {
-        const map: Record<string, string> = { t: '/todos', n: '/notes', b: '/bookmarks' };
+        const map: Record<string, string> = { t: '/todos', n: '/notes', b: '/bookmarks', s: '/settings' };
         const dest = map[e.key.toLowerCase()];
         pendingG = null;
         if (dest) {
@@ -101,6 +116,7 @@ export default function Layout() {
         </nav>
 
         <div className="flex flex-col gap-1 border-t border-zinc-200 p-2 md:p-3 dark:border-zinc-800">
+          <SyncIndicator />
           <button onClick={() => setShortcutsOpen(true)} title="快捷键" className={sideBtnCls}>
             <Keyboard size={18} className="shrink-0" />
             <span className="hidden md:inline">快捷键</span>
@@ -116,5 +132,56 @@ export default function Layout() {
         <Outlet />
       </main>
     </div>
+  );
+}
+
+function SyncIndicator() {
+  const navigate = useNavigate();
+  const configured = useSyncStore((s) => s.configured);
+  const status = useSyncStore((s) => s.status);
+  const lastSyncAt = useSyncStore((s) => s.lastSyncAt);
+  const lastError = useSyncStore((s) => s.lastError);
+  const syncNow = useSyncStore((s) => s.syncNow);
+
+  const label = configured ? syncStatusLabel(status) : '未配置同步';
+  const tone =
+    status === 'ok'
+      ? 'text-emerald-600 dark:text-emerald-400'
+      : status === 'syncing'
+        ? 'text-indigo-600 dark:text-indigo-400'
+        : status === 'error'
+          ? 'text-red-600 dark:text-red-400'
+          : status === 'offline'
+            ? 'text-amber-600 dark:text-amber-400'
+            : '';
+
+  const title = !configured
+    ? '点击前往设置同步'
+    : status === 'error'
+      ? `同步失败：${lastError ?? '未知错误'}（点击重试）`
+      : status === 'offline'
+        ? '当前离线，联网后会自动同步'
+        : lastSyncAt
+          ? `上次同步：${formatTime(lastSyncAt)}（点击立即同步）`
+          : '点击立即同步';
+
+  const Icon =
+    status === 'syncing' ? RefreshCw : status === 'ok' ? Cloud : status === 'error' ? AlertTriangle : CloudOff;
+
+  return (
+    <button
+      onClick={() => {
+        if (!configured) {
+          navigate('/settings');
+          return;
+        }
+        if (status !== 'syncing') void syncNow();
+      }}
+      title={title}
+      className={cn(sideBtnCls, tone)}
+    >
+      <Icon size={18} className={cn('shrink-0', status === 'syncing' && 'animate-spin')} />
+      <span className="hidden truncate text-xs md:inline">{label}</span>
+    </button>
   );
 }

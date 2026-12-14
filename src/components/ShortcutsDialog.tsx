@@ -6,6 +6,7 @@ const shortcuts: { keys: string[]; desc: string }[] = [
   { keys: ['G', 'T'], desc: '前往待办' },
   { keys: ['G', 'N'], desc: '前往笔记' },
   { keys: ['G', 'B'], desc: '前往书签导航' },
+  { keys: ['G', 'S'], desc: '前往设置' },
   { keys: ['Enter'], desc: '在待办输入框快速创建' },
   { keys: ['Esc'], desc: '关闭弹窗 / 命令面板' },
 ];

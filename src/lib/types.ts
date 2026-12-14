@@ -30,3 +30,12 @@ export interface Bookmark {
   createdAt: number;
   updatedAt: number;
 }
+
+export type SyncCollection = 'todos' | 'notes' | 'bookmarks';
+
+export interface Tombstone {
+  key: string;
+  collection: SyncCollection;
+  id: string;
+  deletedAt: number;
+}

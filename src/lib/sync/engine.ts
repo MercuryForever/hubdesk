@@ -1,0 +1,152 @@
+import { db, tombstoneKey } from '../db';
+import type { SyncCollection, Tombstone } from '../types';
+import { SyncConflictError, SyncError, type DataSnapshot, type SyncAdapter } from './adapter';
+import { suppressNotify } from './events';
+import { mergeSnapshot, stableStringify } from './merge';
+
+interface SyncableItem {
+  id: string;
+  updatedAt: number;
+}
+
+interface ItemOps<T> {
+  getAll: () => Promise<T[]>;
+  putMany: (items: T[]) => Promise<void>;
+  remove: (id: string) => Promise<void>;
+}
+
+export async function loadLocalSnapshot(): Promise<DataSnapshot> {
+  const [todos, notes, bookmarks, tombstones] = await Promise.all([
+    db.todos.toArray(),
+    db.notes.toArray(),
+    db.bookmarks.toArray(),
+    db.tombstones.toArray(),
+  ]);
+  return { todos, notes, bookmarks, tombstones };
+}
+
+async function applyItems<T extends SyncableItem>(
+  ops: ItemOps<T>,
+  mergedItems: T[],
+  tombstones: Map<string, Tombstone>,
+  collection: SyncCollection,
+): Promise<void> {
+  const current = await ops.getAll();
+  const currentMap = new Map(current.map((item) => [item.id, item]));
+  const mergedIds = new Set(mergedItems.map((item) => item.id));
+
+  const toPut: T[] = [];
+  for (const item of mergedItems) {
+    const cur = currentMap.get(item.id);
+    if (!cur) {
+      toPut.push(item);
+      continue;
+    }
+    if (stableStringify(cur) === stableStringify(item)) continue;
+    // 同步期间本地又改过这条记录：保留较新的本地版本，等下一轮同步再推送
+    if (cur.updatedAt > item.updatedAt) continue;
+    toPut.push(item);
+  }
+
+  const toDelete: string[] = [];
+  for (const cur of current) {
+    if (mergedIds.has(cur.id)) continue;
+    const tomb = tombstones.get(tombstoneKey(collection, cur.id));
+    if (tomb && tomb.deletedAt >= cur.updatedAt) toDelete.push(cur.id);
+  }
+
+  if (toPut.length > 0) await ops.putMany(toPut);
+  for (const id of toDelete) await ops.remove(id);
+}
+
+async function applyTombstones(merged: Tombstone[]): Promise<void> {
+  const current = new Map((await db.tombstones.toArray()).map((t) => [t.key, t]));
+  const toPut = merged.filter((t) => {
+    const cur = current.get(t.key);
+    return !cur || t.deletedAt > cur.deletedAt;
+  });
+  if (toPut.length > 0) await db.tombstones.bulkPut(toPut);
+}
+
+export async function applySnapshotToLocal(merged: DataSnapshot): Promise<void> {
+  await suppressNotify(async () => {
+    await db.transaction('rw', db.todos, db.notes, db.bookmarks, db.tombstones, async () => {
+      const tombstoneMap = new Map(merged.tombstones.map((t) => [t.key, t]));
+      await applyItems(
+        {
+          getAll: () => db.todos.toArray(),
+          putMany: async (items) => {
+            await db.todos.bulkPut(items);
+          },
+          remove: async (id) => {
+            await db.todos.delete(id);
+          },
+        },
+        merged.todos,
+        tombstoneMap,
+        'todos',
+      );
+      await applyItems(
+        {
+          getAll: () => db.notes.toArray(),
+          putMany: async (items) => {
+            await db.notes.bulkPut(items);
+          },
+          remove: async (id) => {
+            await db.notes.delete(id);
+          },
+        },
+        merged.notes,
+        tombstoneMap,
+        'notes',
+      );
+      await applyItems(
+        {
+          getAll: () => db.bookmarks.toArray(),
+          putMany: async (items) => {
+            await db.bookmarks.bulkPut(items);
+          },
+          remove: async (id) => {
+            await db.bookmarks.delete(id);
+          },
+        },
+        merged.bookmarks,
+        tombstoneMap,
+        'bookmarks',
+      );
+      await applyTombstones(merged.tombstones);
+    });
+  });
+}
+
+export interface SyncResult {
+  pushed: boolean;
+  revision: string | null;
+}
+
+export async function syncWithAdapter(adapter: SyncAdapter, maxAttempts = 3): Promise<SyncResult> {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const local = await loadLocalSnapshot();
+    const remote = await adapter.pull();
+    const { merged, needsPush } = mergeSnapshot(local, remote.snapshot);
+    const hasLocalData = merged.todos.length + merged.notes.length + merged.bookmarks.length + merged.tombstones.length > 0;
+
+    if (!needsPush && (remote.revision !== null || !hasLocalData)) {
+      await applySnapshotToLocal(merged);
+      return { pushed: false, revision: remote.revision };
+    }
+
+    try {
+      const result = await adapter.push(merged, remote.revision);
+      await applySnapshotToLocal(merged);
+      return { pushed: true, revision: result.revision };
+    } catch (err) {
+      if (err instanceof SyncConflictError) {
+        if (attempt < maxAttempts) continue;
+        throw new SyncError('远程分支持续冲突，已重试多次仍未成功，请稍后再试');
+      }
+      throw err;
+    }
+  }
+  throw new SyncError('同步失败：重试次数已用尽');
+}

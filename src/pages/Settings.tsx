@@ -1,0 +1,350 @@
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Cloud,
+  CloudOff,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  RefreshCw,
+  Save,
+  Trash2,
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { createAdapter } from '../lib/sync/adapters';
+import type { RepoInfo, SyncConfig } from '../lib/sync/adapter';
+import { clearConfig, loadConfig, saveConfig } from '../lib/sync/config';
+import { formatTime } from '../lib/utils';
+import { syncStatusLabel, useSyncStore, type SyncStatus } from '../store/sync';
+
+const inputCls =
+  'h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-indigo-500';
+
+const primaryBtnCls =
+  'inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50';
+
+const secondaryBtnCls =
+  'inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3.5 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800';
+
+const statusTone: Record<SyncStatus, string> = {
+  unconfigured: 'text-zinc-500',
+  idle: 'text-zinc-500',
+  syncing: 'text-indigo-600 dark:text-indigo-400',
+  ok: 'text-emerald-600 dark:text-emerald-400',
+  error: 'text-red-600 dark:text-red-400',
+  offline: 'text-amber-600 dark:text-amber-400',
+};
+
+export default function SettingsPage() {
+  const configured = useSyncStore((s) => s.configured);
+  const status = useSyncStore((s) => s.status);
+  const lastSyncAt = useSyncStore((s) => s.lastSyncAt);
+  const lastError = useSyncStore((s) => s.lastError);
+  const syncNow = useSyncStore((s) => s.syncNow);
+  const refresh = useSyncStore((s) => s.refresh);
+
+  const [owner, setOwner] = useState('');
+  const [repo, setRepo] = useState('');
+  const [branch, setBranch] = useState('main');
+  const [token, setToken] = useState('');
+  const [autoSync, setAutoSync] = useState(true);
+  const [showToken, setShowToken] = useState(false);
+  const [formMsg, setFormMsg] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
+  const [testing, setTesting] = useState(false);
+  const [repoInfo, setRepoInfo] = useState<RepoInfo | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  useEffect(() => {
+    const config = loadConfig();
+    setOwner(config.owner);
+    setRepo(config.repo);
+    setBranch(config.branch);
+    setToken(config.token);
+    setAutoSync(config.autoSync);
+  }, []);
+
+  const persist = (): SyncConfig | null => {
+    const config: SyncConfig = {
+      owner: owner.trim(),
+      repo: repo.trim(),
+      branch: branch.trim() || 'main',
+      token: token.trim(),
+      autoSync,
+    };
+    if (!config.owner) {
+      setFormMsg({ type: 'error', text: '请填写 GitHub 用户名或组织名' });
+      return null;
+    }
+    if (!config.repo) {
+      setFormMsg({ type: 'error', text: '请填写私有数据仓库名' });
+      return null;
+    }
+    if (/[\s/]/.test(config.owner) || /[\s/]/.test(config.repo)) {
+      setFormMsg({ type: 'error', text: '用户名和仓库名分别填写，不要包含空格或斜杠' });
+      return null;
+    }
+    if (!config.token) {
+      setFormMsg({ type: 'error', text: '请填写 GitHub 令牌（fine-grained PAT）' });
+      return null;
+    }
+    saveConfig(config);
+    refresh();
+    setRepoInfo(null);
+    return config;
+  };
+
+  const handleSave = () => {
+    const config = persist();
+    if (config) setFormMsg({ type: 'ok', text: '配置已保存到本机浏览器' });
+  };
+
+  const handleSaveAndTest = async () => {
+    const config = persist();
+    if (!config) return;
+    setTesting(true);
+    setFormMsg(null);
+    try {
+      const info = await createAdapter(config).verify();
+      setRepoInfo(info);
+      setFormMsg({ type: 'ok', text: `连接成功：${info.fullName}（${info.private ? '私有仓库' : '公开仓库'}）` });
+      setTesting(false);
+      void useSyncStore.getState().syncNow();
+    } catch (err) {
+      setFormMsg({ type: 'error', text: err instanceof Error ? err.message : String(err) });
+      setTesting(false);
+    }
+  };
+
+  const handleClear = () => {
+    clearConfig();
+    const def = loadConfig();
+    setOwner(def.owner);
+    setRepo(def.repo);
+    setBranch(def.branch);
+    setToken(def.token);
+    setAutoSync(def.autoSync);
+    setRepoInfo(null);
+    setConfirmClear(false);
+    setFormMsg({ type: 'ok', text: '已清除本机保存的同步配置和令牌（本地数据不受影响）' });
+    refresh();
+  };
+
+  const StatusIcon =
+    status === 'syncing' ? Loader2 : status === 'ok' ? Cloud : status === 'error' ? AlertTriangle : status === 'offline' ? CloudOff : CloudOff;
+
+  return (
+    <div className="h-full overflow-y-auto">
+      <div className="mx-auto max-w-3xl px-5 py-6 md:px-8 md:py-8">
+        <header className="mb-6">
+          <h1 className="text-2xl font-semibold tracking-tight">设置</h1>
+          <p className="mt-1 text-sm text-zinc-500">数据同步与工作台配置</p>
+        </header>
+
+        <section className="mb-5 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/60">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <StatusIcon
+                size={18}
+                className={`${statusTone[status]} ${status === 'syncing' ? 'animate-spin' : ''}`}
+              />
+              <div>
+                <div className="text-sm font-semibold">同步状态</div>
+                <div className={`mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-zinc-500 ${statusTone[status]}`}>
+                  <span>{syncStatusLabel(status)}</span>
+                  {configured && lastSyncAt && (
+                    <span className="text-zinc-400">上次同步：{formatTime(lastSyncAt)}</span>
+                  )}
+                </div>
+              </div>
+            </div>
+            <button
+              onClick={() => void syncNow()}
+              disabled={!configured || status === 'syncing'}
+              className={secondaryBtnCls}
+            >
+              <RefreshCw size={15} className={status === 'syncing' ? 'animate-spin' : ''} />
+              {status === 'syncing' ? '同步中…' : '立即同步'}
+            </button>
+          </div>
+          {lastError && (
+            <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-500/10 dark:text-red-400">
+              {lastError}
+            </p>
+          )}
+        </section>
+
+        <section className="mb-5 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/60">
+          <div className="mb-4 flex items-center gap-2">
+            <KeyRound size={17} className="text-zinc-400" />
+            <h2 className="text-sm font-semibold">GitHub 数据仓库</h2>
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSave();
+            }}
+            className="space-y-4"
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-zinc-500">用户名 / 组织</span>
+                <input
+                  value={owner}
+                  onChange={(e) => setOwner(e.target.value)}
+                  placeholder="例如：MercuryForever"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className={inputCls}
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-zinc-500">数据仓库名（私有）</span>
+                <input
+                  value={repo}
+                  onChange={(e) => setRepo(e.target.value)}
+                  placeholder="例如：workbench-data"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className={inputCls}
+                />
+              </label>
+            </div>
+            <label className="block sm:max-w-[220px]">
+              <span className="mb-1.5 block text-xs font-medium text-zinc-500">分支</span>
+              <input
+                value={branch}
+                onChange={(e) => setBranch(e.target.value)}
+                placeholder="main"
+                autoComplete="off"
+                spellCheck={false}
+                className={inputCls}
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium text-zinc-500">Fine-grained PAT</span>
+              <div className="relative">
+                <input
+                  type={showToken ? 'text' : 'password'}
+                  value={token}
+                  onChange={(e) => setToken(e.target.value)}
+                  placeholder="github_pat_…（仅保存到当前浏览器 localStorage）"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className={`${inputCls} pr-10 font-mono`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowToken((v) => !v)}
+                  title={showToken ? '隐藏令牌' : '显示令牌'}
+                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                >
+                  {showToken ? <EyeOff size={15} /> : <Eye size={15} />}
+                </button>
+              </div>
+            </label>
+
+            <label className="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-200">
+              <input
+                type="checkbox"
+                checked={autoSync}
+                onChange={(e) => setAutoSync(e.target.checked)}
+                className="h-4 w-4 rounded border-zinc-300 accent-indigo-600"
+              />
+              自动同步（修改后 2.5 秒、每分钟、启动及切回页面时自动同步）
+            </label>
+
+            {formMsg && (
+              <div
+                className={`flex items-start gap-2 rounded-lg px-3 py-2 text-xs ${
+                  formMsg.type === 'ok'
+                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
+                    : 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400'
+                }`}
+              >
+                {formMsg.type === 'ok' ? (
+                  <CheckCircle2 size={14} className="mt-0.5 shrink-0" />
+                ) : (
+                  <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+                )}
+                <span className="break-all">{formMsg.text}</span>
+              </div>
+            )}
+            {repoInfo && !repoInfo.private && (
+              <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
+                当前数据仓库是公开的，同步数据文件将对所有人可见，建议改用私有仓库。
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button type="button" onClick={handleSave} className={primaryBtnCls}>
+                <Save size={15} /> 保存配置
+              </button>
+              <button type="button" onClick={() => void handleSaveAndTest()} disabled={testing} className={secondaryBtnCls}>
+                {testing ? <Loader2 size={15} className="animate-spin" /> : <Cloud size={15} />}
+                {testing ? '测试中…' : '保存并测试连接'}
+              </button>
+              <span className="flex-1" />
+              {confirmClear ? (
+                <span className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleClear}
+                    className="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-red-500"
+                  >
+                    确认清除
+                  </button>
+                  <button type="button" onClick={() => setConfirmClear(false)} className={secondaryBtnCls}>
+                    取消
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmClear(true)}
+                  disabled={!configured && !token}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-zinc-800 dark:hover:text-red-400"
+                >
+                  <Trash2 size={15} /> 清除配置
+                </button>
+              )}
+            </div>
+          </form>
+        </section>
+
+        <section className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-5 text-sm leading-relaxed text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900/40 dark:text-zinc-400">
+          <h2 className="mb-2 text-sm font-semibold text-zinc-800 dark:text-zinc-100">如何配置同步</h2>
+          <ol className="list-decimal space-y-1.5 pl-5 text-xs md:text-sm">
+            <li>
+              新建一个<strong className="font-medium text-zinc-800 dark:text-zinc-200">私有</strong>仓库，例如{' '}
+              <code className="rounded bg-zinc-200/60 px-1 font-mono text-[11px] dark:bg-zinc-800">workbench-data</code>
+              （不要用代码仓库，避免数据进入公开仓库）。
+            </li>
+            <li>
+              创建一个 fine-grained PAT：
+              <a
+                href="https://github.com/settings/personal-access-tokens/new"
+                target="_blank"
+                rel="noreferrer"
+                className="mx-1 inline-flex items-center gap-0.5 text-indigo-600 hover:underline dark:text-indigo-400"
+              >
+                github.com/settings/personal-access-tokens/new <ExternalLink size={11} />
+              </a>
+              ，Repository access 只选该数据仓库，Repository permissions 中把{' '}
+              <code className="rounded bg-zinc-200/60 px-1 font-mono text-[11px] dark:bg-zinc-800">Contents</code> 设为{' '}
+              Read and write（Metadata 会自动带上只读）。
+            </li>
+            <li>把仓库名和令牌填入上方并测试连接；其他设备用同一仓库与令牌配置后即可自动同步。</li>
+          </ol>
+          <p className="mt-3 border-t border-zinc-200 pt-3 text-xs dark:border-zinc-800">
+            数据存放在私有仓库的 <code className="font-mono">data/</code> 目录（todos / notes / bookmarks / tombstones
+            四个 JSON 文件），通过 GitHub Git Data API 批量提交，按条目 updatedAt 合并，删除用 tombstone 记录并在设备间传播。
+            令牌仅保存在当前浏览器的 localStorage，不会写入代码或同步仓库；建议定期在 GitHub 轮换。
+          </p>
+        </section>
+      </div>
+    </div>
+  );
+}

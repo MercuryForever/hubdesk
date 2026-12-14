@@ -3,7 +3,7 @@ import { FileText, Hash, Plus, Search, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import MarkdownEditor from '../components/MarkdownEditor';
-import { db, uid } from '../lib/db';
+import { db, deleteNote, uid } from '../lib/db';
 import { renderMarkdown } from '../lib/markdown';
 import type { Note } from '../lib/types';
 import { cn, formatTime } from '../lib/utils';
@@ -168,7 +168,7 @@ function NoteEditor({ note }: { note: Note }) {
   const remove = async () => {
     window.clearTimeout(timer.current);
     pending.current = {};
-    await db.notes.delete(note.id);
+    await deleteNote(note.id);
     navigate('/notes', { replace: true });
   };
 

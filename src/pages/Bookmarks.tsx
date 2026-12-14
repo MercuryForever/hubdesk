@@ -3,7 +3,7 @@ import { Globe, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Modal from '../components/Modal';
-import { db, uid } from '../lib/db';
+import { db, deleteBookmark, uid } from '../lib/db';
 import type { Bookmark } from '../lib/types';
 import { cn } from '../lib/utils';
 
@@ -115,7 +115,7 @@ export default function BookmarksPage() {
                         setEditing(b);
                         setDialogOpen(true);
                       }}
-                      onDelete={() => void db.bookmarks.delete(b.id)}
+                      onDelete={() => void deleteBookmark(b.id)}
                     />
                   ))}
                 </div>
