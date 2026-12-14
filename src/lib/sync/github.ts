@@ -8,7 +8,7 @@ import {
   type SyncAdapter,
   type SyncConfig,
 } from './adapter';
-import { ALL_DATA_PATHS, deserializeSnapshot, serializeSnapshot } from './merge';
+import { ALL_DATA_PATHS, DATA_FILES, deserializeSnapshot, serializeSnapshot } from './merge';
 
 interface GitRef {
   object: { sha: string };
@@ -73,6 +73,16 @@ function base64ToUtf8(base64: string): string {
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return new TextDecoder().decode(bytes);
+}
+
+function utf8ToBase64(str: string): string {
+  const bytes = new TextEncoder().encode(str);
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
 }
 
 export class GitHubAdapter implements SyncAdapter {
@@ -186,8 +196,50 @@ export class GitHubAdapter implements SyncAdapter {
     return { revision, snapshot: deserializeSnapshot(files) };
   }
 
+  private async initializeEmptyRepo(todosContent: string): Promise<string> {
+    const repo = await this.fetchRepo();
+    const contentPath = DATA_FILES.todos
+      .split('/')
+      .map((part) => encodeURIComponent(part))
+      .join('/');
+    let result: { commit: { sha: string } };
+    try {
+      result = await this.request<{ commit: { sha: string } }>(`/contents/${contentPath}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          message: 'sync: initialize data repository',
+          content: utf8ToBase64(todosContent),
+        }),
+      });
+    } catch (err) {
+      if (err instanceof ApiError && (err.status === 409 || err.status === 422)) {
+        throw new SyncConflictError('远程分支已更新');
+      }
+      if (err instanceof ApiError) throw new SyncError(friendlyMessage(err.status, err.message));
+      throw err;
+    }
+
+    if (repo.default_branch !== this.branch) {
+      try {
+        await this.request('/git/refs', {
+          method: 'POST',
+          body: JSON.stringify({ ref: `refs/heads/${this.branch}`, sha: result.commit.sha }),
+        });
+      } catch (err) {
+        if (err instanceof ApiError && (err.status === 422 || err.status === 409)) {
+          throw new SyncConflictError('远程分支已存在');
+        }
+        if (err instanceof ApiError) throw new SyncError(friendlyMessage(err.status, err.message));
+        throw err;
+      }
+    }
+    return result.commit.sha;
+  }
+
   async push(snapshot: DataSnapshot, baseRevision: string | null): Promise<{ revision: string }> {
     const files = serializeSnapshot(snapshot);
+    // 空仓库无法直接使用 Git Data API（创建 blob 会返回 409），先用 Contents API 创建首个提交
+    const currentBase = baseRevision ?? (await this.initializeEmptyRepo(files[DATA_FILES.todos]));
     const treeEntries = await Promise.all(
       Object.entries(files).map(async ([path, content]) => {
         const blob = await this.requestOrThrow<GitObject>('/git/blobs', {
@@ -198,15 +250,10 @@ export class GitHubAdapter implements SyncAdapter {
       }),
     );
 
-    let baseTree: string | undefined;
-    if (baseRevision) {
-      const baseCommit = await this.requestOrThrow<GitCommit>(`/git/commits/${baseRevision}`);
-      baseTree = baseCommit.tree.sha;
-    }
-
+    const baseCommit = await this.requestOrThrow<GitCommit>(`/git/commits/${currentBase}`);
     const tree = await this.requestOrThrow<GitObject>('/git/trees', {
       method: 'POST',
-      body: JSON.stringify(baseTree ? { base_tree: baseTree, tree: treeEntries } : { tree: treeEntries }),
+      body: JSON.stringify({ base_tree: baseCommit.tree.sha, tree: treeEntries }),
     });
 
     const commit = await this.requestOrThrow<GitObject>('/git/commits', {
@@ -214,36 +261,21 @@ export class GitHubAdapter implements SyncAdapter {
       body: JSON.stringify({
         message: `sync: ${new Date().toISOString()}`,
         tree: tree.sha,
-        parents: baseRevision ? [baseRevision] : [],
+        parents: [currentBase],
       }),
     });
 
-    if (baseRevision) {
-      try {
-        await this.request(`/git/refs/heads/${encodeRef(this.branch)}`, {
-          method: 'PATCH',
-          body: JSON.stringify({ sha: commit.sha, force: false }),
-        });
-      } catch (err) {
-        if (err instanceof ApiError && (err.status === 422 || err.status === 409)) {
-          throw new SyncConflictError('远程分支已更新');
-        }
-        if (err instanceof ApiError) throw new SyncError(friendlyMessage(err.status, err.message));
-        throw err;
+    try {
+      await this.request(`/git/refs/heads/${encodeRef(this.branch)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ sha: commit.sha, force: false }),
+      });
+    } catch (err) {
+      if (err instanceof ApiError && (err.status === 422 || err.status === 409)) {
+        throw new SyncConflictError('远程分支已更新');
       }
-    } else {
-      try {
-        await this.request('/git/refs', {
-          method: 'POST',
-          body: JSON.stringify({ ref: `refs/heads/${this.branch}`, sha: commit.sha }),
-        });
-      } catch (err) {
-        if (err instanceof ApiError && (err.status === 422 || err.status === 409)) {
-          throw new SyncConflictError('远程分支已存在');
-        }
-        if (err instanceof ApiError) throw new SyncError(friendlyMessage(err.status, err.message));
-        throw err;
-      }
+      if (err instanceof ApiError) throw new SyncError(friendlyMessage(err.status, err.message));
+      throw err;
     }
 
     return { revision: commit.sha };
