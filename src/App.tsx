@@ -1,0 +1,34 @@
+import { useEffect } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import CommandPalette from './components/CommandPalette';
+import Layout from './components/Layout';
+import ShortcutsDialog from './components/ShortcutsDialog';
+import BookmarksPage from './pages/Bookmarks';
+import NotesPage from './pages/Notes';
+import TodosPage from './pages/Todos';
+import { useUI } from './store/ui';
+
+export default function App() {
+  const theme = useUI((s) => s.theme);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    document.documentElement.style.colorScheme = theme;
+  }, [theme]);
+
+  return (
+    <>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<Navigate to="/todos" replace />} />
+          <Route path="todos" element={<TodosPage />} />
+          <Route path="notes" element={<NotesPage />} />
+          <Route path="bookmarks" element={<BookmarksPage />} />
+          <Route path="*" element={<Navigate to="/todos" replace />} />
+        </Route>
+      </Routes>
+      <CommandPalette />
+      <ShortcutsDialog />
+    </>
+  );
+}
