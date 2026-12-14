@@ -1,0 +1,99 @@
+# WorkDesk · 个人工作台
+
+面向开发者的本地优先个人工作台，部署在 GitHub Pages，所有数据默认存放在浏览器本地，可通过自己的 GitHub 私有仓库在多设备间同步。
+
+线上地址：<https://mercuryforever.github.io/workdesktop/>
+
+## 功能
+
+- **待办**：快速录入，支持 `@项目`、`!high / !medium / !low` 优先级、`今天 / 明天 / 后天 / 周X / YYYY-MM-DD` 日期解析；按项目与完成状态管理。
+- **笔记**：Markdown 编辑与预览（CodeMirror 6 + marked + DOMPurify），标签与搜索，支持 Vim 键位。
+- **书签导航**：收藏常用网站，按分类管理。
+- **日历**：月历视图、日程增删改（颜色 / 时间段 / 描述），并联动展示当日到期待办。
+- **工具箱**：9 个本地开发工具——JSON 格式化、Base64、URL 编解码、时间戳转换、JWT 解码、正则测试、哈希（SHA-1/256/512）、UUID / 密码生成、命名风格转换。
+- **素材库**：管理代码片段、Prompt、模板与常用命令；支持标签、类型筛选、收藏、搜索、一键复制，以及多选本地文本/代码文件批量导入（自动识别语言并过滤二进制与超大文件）。
+- **效率体验**：命令面板（`Ctrl/⌘ + K`）全局搜索与快捷操作、`G + 字母` 序列快捷键、深浅色主题、响应式侧栏。
+
+## 技术栈
+
+- **前端**：React 19 + TypeScript + Vite + Tailwind CSS v4
+- **本地存储**：IndexedDB（Dexie）
+- **状态管理**：Zustand
+- **编辑器**：CodeMirror 6（含 `@replit/codemirror-vim`）
+- **命令面板**：cmdk
+- **Markdown**：marked + DOMPurify
+- **图标**：lucide-react
+- **部署**：GitHub Actions + GitHub Pages
+
+## 本地开发
+
+```bash
+npm install
+npm run dev        # 启动开发服务器，默认 http://localhost:5173
+npm run build      # 类型检查并构建单文件产物 dist/index.html
+npm run preview    # 预览生产构建
+```
+
+> `npm run build` 会通过 `scripts/inline.mjs` 将 JS/CSS 全部内联进 `dist/index.html`，因此构建产物是单个自包含 HTML，可直接双击离线打开。源码根目录的 `index.html` 不能直接双击，需通过开发服务器或构建产物访问。
+
+## 多设备同步
+
+同步基于 **GitHub 私有数据仓库**，本地优先：本地 IndexedDB 是主存储，同步在后台增量进行。
+
+1. 新建一个**私有**仓库（例如 `workbench-data`），不要复用代码仓库。
+2. 创建 fine-grained PAT：Repository access 仅选择该数据仓库，权限中把 **Contents** 设为 **Read and write**。
+3. 在应用内「设置」页填写用户名、仓库名、分支与令牌，点击「保存并测试连接」。
+
+安全与机制说明：
+
+- 令牌仅保存在当前浏览器的 `localStorage`，不会写入代码、构建产物或同步仓库；可随时在设置页清除。
+- 数据存放在数据仓库的 `data/` 目录，共 6 个 JSON 文件：`todos.json`、`notes.json`、`bookmarks.json`、`events.json`、`assets.json`、`tombstones.json`。
+- 推送通过 GitHub Git Data API 批量提交（blob → tree → commit → ref）；空仓库首次同步会自动通过 Contents API 初始化首个提交。
+- 合并按条目 `id` 与 `updatedAt` 取较新版本（同时间戳用稳定序列化结果决定），删除通过 tombstone 记录跨设备传播；远端分支更新导致冲突时自动重拉重试。
+- 修改后约 2.5 秒、每分钟、启动及切回页面时自动同步，也可在侧栏或设置页手动触发。
+- 本地数据按来源（协议 / 域名 / 端口）隔离：`file://`、`http://localhost:5173` 与 GitHub Pages 之间数据互不互通，正式使用请以线上站点或固定开发地址为准。
+
+## 快捷键
+
+| 快捷键 | 功能 |
+| --- | --- |
+| `Ctrl/⌘ + K` | 打开 / 关闭命令面板 |
+| `G` 然后 `T` | 前往待办 |
+| `G` 然后 `N` | 前往笔记 |
+| `G` 然后 `B` | 前往书签导航 |
+| `G` 然后 `C` | 前往日历 |
+| `G` 然后 `K` | 前往工具箱 |
+| `G` 然后 `A` | 前往素材库 |
+| `G` 然后 `S` | 前往设置 |
+| `Enter` | 在待办输入框快速创建 |
+| `Esc` | 关闭弹窗 / 命令面板 |
+
+## 项目结构
+
+```text
+src/
+├── components/          # 布局、命令面板、快捷键弹窗、Markdown 编辑器等
+├── pages/               # 待办 / 笔记 / 书签 / 日历 / 工具箱 / 素材库 / 设置
+├── lib/
+│   ├── db.ts            # Dexie 数据库与删除（tombstone）helper
+│   ├── types.ts         # 数据模型
+│   ├── date.ts          # 日期工具
+│   ├── quickAdd.ts      # 待办快速输入解析
+│   └── sync/            # 同步层：GitHub 适配器、合并、引擎、调度与配置
+├── store/               # Zustand 状态（UI 与同步状态）
+└── main.tsx / App.tsx   # 入口与路由（HashRouter）
+scripts/inline.mjs       # 构建后内联 JS/CSS 为单文件
+.github/workflows/deploy.yml  # 推送 main 自动构建并部署 GitHub Pages
+```
+
+## 部署
+
+推送 `main` 分支即触发 GitHub Actions 自动执行 `npm ci && npm run build` 并部署到 GitHub Pages（仓库 Settings → Pages 的 Source 需设为 GitHub Actions）。Vite 使用相对路径 `base: './'`，配合 `HashRouter`，无需额外的 SPA 回退配置。
+
+## 路线图
+
+- [x] M0 脚手架与 GitHub Pages 自动部署
+- [x] M1 本地 MVP：待办、笔记、书签、命令面板、快捷键、深色模式
+- [x] M2 多设备同步：GitHub 数据仓库、合并与冲突处理
+- [x] M3 日历、工具箱、素材库
+- [ ] M4 PWA 离线、快速记录增强、导入 / 导出备份
