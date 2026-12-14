@@ -212,7 +212,7 @@ export default function AssetsPage() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-6xl px-5 py-6 md:px-8 md:py-8">
+      <div className="mx-auto max-w-6xl px-4 py-5 sm:px-5 sm:py-6 md:px-8 md:py-8">
         <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">素材库</h1>
@@ -220,8 +220,7 @@ export default function AssetsPage() {
               {assets.length} 条素材 · 代码片段、Prompt、模板与常用命令
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            {notice && <span className="text-xs text-zinc-500 dark:text-zinc-400">{notice}</span>}
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
             <input
               ref={fileInputRef}
               type="file"
@@ -233,19 +232,13 @@ export default function AssetsPage() {
                 void importFiles(files);
               }}
             />
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              className="flex h-9 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:border-indigo-300 hover:text-indigo-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-indigo-500/50 dark:hover:text-indigo-400"
-            >
-              <Upload size={15} /> 选择文件
-            </button>
-            <div className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex min-w-[10rem] flex-1 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 sm:flex-none dark:border-zinc-800 dark:bg-zinc-900">
               <Search size={14} className="shrink-0 text-zinc-400" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="搜索素材"
-                className="h-9 w-36 bg-transparent text-sm outline-none placeholder:text-zinc-400 sm:w-52"
+                className="h-9 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-zinc-400 sm:w-44 sm:flex-none"
               />
               {search && (
                 <button onClick={() => setSearch('')} className="text-zinc-400 hover:text-zinc-600" aria-label="清空搜索">
@@ -253,17 +246,26 @@ export default function AssetsPage() {
                 </button>
               )}
             </div>
-            <button
-              onClick={() => {
-                setEditing(null);
-                setDialogOpen(true);
-              }}
-              className="flex h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
-            >
-              <Plus size={15} /> 添加素材
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:border-indigo-300 hover:text-indigo-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-indigo-500/50 dark:hover:text-indigo-400"
+              >
+                <Upload size={15} /> 选择文件
+              </button>
+              <button
+                onClick={() => {
+                  setEditing(null);
+                  setDialogOpen(true);
+                }}
+                className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
+              >
+                <Plus size={15} /> 添加素材
+              </button>
+            </div>
           </div>
         </header>
+        {notice && <p className="-mt-2 mb-4 text-xs text-zinc-500 dark:text-zinc-400">{notice}</p>}
 
         <div className="mb-5 flex flex-wrap items-center gap-2">
           <div className="flex flex-wrap items-center gap-1.5">

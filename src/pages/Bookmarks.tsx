@@ -63,20 +63,20 @@ export default function BookmarksPage() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-6xl px-5 py-6 md:px-8 md:py-8">
-        <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div className="mx-auto max-w-6xl px-4 py-5 sm:px-5 sm:py-6 md:px-8 md:py-8">
+        <header className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">书签导航</h1>
             <p className="mt-1 text-sm text-zinc-500">{bookmarks.length} 个书签</p>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 sm:flex-none dark:border-zinc-800 dark:bg-zinc-900">
               <Search size={14} className="shrink-0 text-zinc-400" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="搜索书签"
-                className="h-9 w-36 bg-transparent text-sm outline-none placeholder:text-zinc-400 sm:w-56"
+                className="h-9 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-zinc-400 sm:w-56 sm:flex-none"
               />
             </div>
             <button
@@ -84,7 +84,7 @@ export default function BookmarksPage() {
                 setEditing(null);
                 setDialogOpen(true);
               }}
-              className="flex h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
+              className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
             >
               <Plus size={15} /> 添加书签
             </button>

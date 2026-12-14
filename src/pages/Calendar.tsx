@@ -157,15 +157,15 @@ export default function CalendarPage() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-6xl px-5 py-6 md:px-8 md:py-8">
-        <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="mx-auto max-w-6xl px-4 py-5 sm:px-5 sm:py-6 md:px-8 md:py-8">
+        <header className="mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-6">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">日历</h1>
             <p className="mt-1 text-sm text-zinc-500">
               {year}年{month + 1}月 · {monthEventCount} 个日程
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
               <button
                 onClick={() => moveMonth(-1)}
@@ -228,7 +228,7 @@ export default function CalendarPage() {
                     onClick={() => setSelectedDate(ds)}
                     onDoubleClick={() => openAdd(ds)}
                     className={cn(
-                      'group relative min-h-[104px] cursor-pointer border-b border-zinc-100 p-1.5 transition-colors dark:border-zinc-800/70',
+                      'group relative min-h-[68px] cursor-pointer border-b border-zinc-100 p-1 transition-colors sm:min-h-[104px] sm:p-1.5 dark:border-zinc-800/70',
                       !lastCol && 'border-r',
                       !inMonth && 'bg-zinc-50/60 dark:bg-zinc-950/40',
                       isSelected
@@ -239,7 +239,7 @@ export default function CalendarPage() {
                     <div className="flex items-center justify-between">
                       <span
                         className={cn(
-                          'flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium',
+                          'flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-medium sm:h-6 sm:w-6 sm:text-xs',
                           isToday
                             ? 'bg-indigo-600 text-white'
                             : inMonth
@@ -260,7 +260,7 @@ export default function CalendarPage() {
                         <Plus size={13} />
                       </button>
                     </div>
-                    <div className="mt-1 space-y-0.5">
+                    <div className="mt-1 hidden space-y-0.5 sm:block">
                       {visible.map((entry) =>
                         entry.kind === 'event' ? (
                           <button
@@ -306,6 +306,31 @@ export default function CalendarPage() {
                       )}
                       {extra > 0 && <div className="px-1 text-[10px] text-zinc-400">+{extra} 更多</div>}
                     </div>
+                    <div className="mt-1.5 flex flex-wrap gap-1 sm:hidden">
+                      {entries.slice(0, 5).map((entry) =>
+                        entry.kind === 'event' ? (
+                          <span
+                            key={`me-${entry.event.id}`}
+                            className={cn('h-1.5 w-1.5 rounded-full', colorMeta[entry.event.color].dot)}
+                            title={`${timeRange(entry.event)} ${entry.event.title}`}
+                          />
+                        ) : (
+                          <span
+                            key={`mt-${entry.todo.id}`}
+                            className={cn(
+                              'h-1.5 w-1.5 rounded-full border',
+                              entry.todo.done
+                                ? 'border-zinc-300 bg-zinc-300 dark:border-zinc-600 dark:bg-zinc-600'
+                                : 'border-zinc-400',
+                            )}
+                            title={`待办：${entry.todo.title}`}
+                          />
+                        ),
+                      )}
+                      {entries.length > 5 && (
+                        <span className="text-[9px] leading-none text-zinc-400">+{entries.length - 5}</span>
+                      )}
+                    </div>
                   </div>
                 );
               })}
@@ -343,7 +368,7 @@ export default function CalendarPage() {
                       key={e.id}
                       className="group relative rounded-lg border border-zinc-200 p-3 transition-colors hover:border-zinc-300 dark:border-zinc-800 dark:hover:border-zinc-700"
                     >
-                      <div className="flex items-start gap-2">
+                      <div className="flex items-start gap-2 pr-12">
                         <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', meta.dot)} />
                         <div className="min-w-0 flex-1">
                           <div className="text-sm font-medium break-words text-zinc-800 dark:text-zinc-100">{e.title}</div>
@@ -522,8 +547,8 @@ function EventDialog({
           <span className="mb-1 block text-xs font-medium text-zinc-500">标题</span>
           <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="例如：项目周会" className={inputCls} />
         </label>
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-          <label className="block">
+        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
+          <label className="col-span-2 block sm:col-span-1">
             <span className="mb-1 block text-xs font-medium text-zinc-500">日期</span>
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
           </label>
@@ -553,7 +578,7 @@ function EventDialog({
                 title={colorMeta[key].label}
                 onClick={() => setColor(key)}
                 className={cn(
-                  'flex h-7 w-7 items-center justify-center rounded-full transition-transform',
+                  'flex h-8 w-8 items-center justify-center rounded-full transition-transform sm:h-7 sm:w-7',
                   color === key ? 'scale-110 ring-2 ring-offset-2 ring-offset-white dark:ring-offset-zinc-900' : 'opacity-70 hover:opacity-100',
                   colorMeta[key].ring,
                 )}

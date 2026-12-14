@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { FileText, Hash, Plus, Search, Trash2, X } from 'lucide-react';
+import { ArrowLeft, FileText, Hash, Plus, Search, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import MarkdownEditor from '../components/MarkdownEditor';
@@ -44,10 +44,16 @@ export default function NotesPage() {
   }, [notes, search]);
 
   const selected = notes?.find((n) => n.id === selectedId) ?? notes?.[0];
+  const hasSelected = Boolean(selectedId && notes?.some((n) => n.id === selectedId));
 
   return (
     <div className="flex h-full">
-      <aside className="flex w-60 shrink-0 flex-col border-r border-zinc-200 bg-zinc-50/60 sm:w-64 md:w-72 dark:border-zinc-800 dark:bg-zinc-900/30">
+      <aside
+        className={cn(
+          'flex w-full shrink-0 flex-col border-r border-zinc-200 bg-zinc-50/60 md:flex md:w-72 dark:border-zinc-800 dark:bg-zinc-900/30',
+          hasSelected && 'max-md:hidden',
+        )}
+      >
         <div className="space-y-3 border-b border-zinc-200 p-3 dark:border-zinc-800">
           <div className="flex items-center justify-between">
             <h1 className="px-1 text-sm font-semibold">
@@ -114,7 +120,7 @@ export default function NotesPage() {
         </div>
       </aside>
 
-      <section className="min-w-0 flex-1">
+      <section className={cn('min-w-0 flex-1 md:flex', !hasSelected && 'max-md:hidden')}>
         {selected ? (
           <NoteEditor key={selected.id} note={selected} />
         ) : (
@@ -174,7 +180,15 @@ function NoteEditor({ note }: { note: Note }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex flex-wrap items-center gap-2 border-b border-zinc-200 px-4 py-3 md:px-6 dark:border-zinc-800">
+      <div className="flex flex-wrap items-center gap-2 border-b border-zinc-200 px-3 py-3 sm:px-4 md:px-6 dark:border-zinc-800">
+        <button
+          onClick={() => navigate('/notes')}
+          title="返回列表"
+          aria-label="返回笔记列表"
+          className="-ml-0.5 rounded-md p-1.5 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800 md:hidden dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+        >
+          <ArrowLeft size={18} />
+        </button>
         <input
           value={title}
           onChange={(e) => {
@@ -182,9 +196,9 @@ function NoteEditor({ note }: { note: Note }) {
             schedule({ title: e.target.value });
           }}
           placeholder="未命名笔记"
-          className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none placeholder:text-zinc-400"
+          className="min-w-[8rem] flex-1 bg-transparent text-lg font-semibold outline-none placeholder:text-zinc-400"
         />
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setVimMode(!vimMode)}
             title="切换 Vim 键位"
@@ -223,7 +237,7 @@ function NoteEditor({ note }: { note: Note }) {
         </div>
       </div>
 
-      <div className="flex items-center gap-2 border-b border-zinc-200 px-4 py-2 text-xs text-zinc-500 md:px-6 dark:border-zinc-800">
+      <div className="flex items-center gap-2 border-b border-zinc-200 px-3 py-2 text-xs text-zinc-500 sm:px-4 md:px-6 dark:border-zinc-800">
         <Hash size={13} className="shrink-0 text-zinc-400" />
         <input
           value={tagsInput}
@@ -249,7 +263,7 @@ function NoteEditor({ note }: { note: Note }) {
             <div className="min-h-0 flex-1 border-b border-zinc-200 dark:border-zinc-800 md:border-r md:border-b-0">
               <MarkdownEditor value={content} onChange={onContentChange(setContent, schedule)} dark={dark} vimMode={vimMode} />
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
               <div
                 className="prose prose-sm prose-zinc max-w-none dark:prose-invert"
                 dangerouslySetInnerHTML={{ __html: html }}
@@ -258,7 +272,7 @@ function NoteEditor({ note }: { note: Note }) {
           </div>
         )}
         {mode === 'preview' && (
-          <div className="h-full overflow-y-auto px-6 py-5 md:px-10">
+          <div className="h-full overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 md:px-10">
             <div
               className="prose prose-zinc max-w-none dark:prose-invert"
               dangerouslySetInnerHTML={{ __html: html }}

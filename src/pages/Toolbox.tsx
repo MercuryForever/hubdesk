@@ -797,9 +797,9 @@ function GeneratorTool() {
     <ToolShell>
       <div className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
         <FieldLabel>UUID v4</FieldLabel>
-        <div className="flex items-center gap-2">
-          <code className="min-w-0 flex-1 rounded-lg bg-zinc-50 px-3 py-2 font-mono text-sm break-all dark:bg-zinc-800/60">{uuid}</code>
-          <button type="button" className={btnCls} onClick={() => setUuid(crypto.randomUUID())}>
+        <div className="flex flex-wrap items-center gap-2">
+          <code className="w-full min-w-0 flex-1 rounded-lg bg-zinc-50 px-3 py-2 font-mono text-sm break-all sm:w-auto dark:bg-zinc-800/60">{uuid}</code>
+          <button type="button" className={cn(btnCls, 'shrink-0')} onClick={() => setUuid(crypto.randomUUID())}>
             <RefreshCw size={13} /> 重新生成
           </button>
           <CopyButton text={uuid} label="" />
@@ -808,8 +808,8 @@ function GeneratorTool() {
 
       <div className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
         <FieldLabel>随机密码</FieldLabel>
-        <div className="flex items-center gap-2">
-          <code className="min-w-0 flex-1 rounded-lg bg-zinc-50 px-3 py-2 font-mono text-sm break-all dark:bg-zinc-800/60">
+        <div className="flex flex-wrap items-center gap-2">
+          <code className="w-full min-w-0 flex-1 rounded-lg bg-zinc-50 px-3 py-2 font-mono text-sm break-all sm:w-auto dark:bg-zinc-800/60">
             {password || '请至少选择一种字符类型'}
           </code>
           <CopyButton text={password} label="" />
@@ -942,15 +942,15 @@ export default function ToolboxPage() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-6xl px-5 py-6 md:px-8 md:py-8">
-        <header className="mb-6">
+      <div className="mx-auto max-w-6xl px-4 py-5 sm:px-5 sm:py-6 md:px-8 md:py-8">
+        <header className="mb-5 sm:mb-6">
           <h1 className="text-2xl font-semibold tracking-tight">工具箱</h1>
           <p className="mt-1 text-sm text-zinc-500">面向开发者的常用小工具，全部在浏览器本地运行</p>
         </header>
 
         <div className="flex flex-col gap-5 md:flex-row">
-          <aside className="shrink-0 md:w-52">
-            <nav className="flex gap-1 overflow-x-auto pb-1 md:flex-col md:overflow-visible">
+          <aside className="min-w-0 shrink-0 md:w-52">
+            <nav className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-col md:overflow-visible md:px-0">
               {tools.map((t) => (
                 <button
                   key={t.id}

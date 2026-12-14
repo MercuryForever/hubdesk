@@ -103,7 +103,7 @@ export default function TodosPage() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto flex min-h-full max-w-4xl flex-col px-5 py-6 md:px-8 md:py-8">
+      <div className="mx-auto flex min-h-full max-w-4xl flex-col px-4 py-5 sm:px-5 sm:py-6 md:px-8 md:py-8">
         <header className="mb-6">
           <h1 className="text-2xl font-semibold tracking-tight">待办</h1>
           <p className="mt-1 text-sm text-zinc-500">{counts.inbox} 项未完成</p>

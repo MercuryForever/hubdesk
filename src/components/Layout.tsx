@@ -22,13 +22,13 @@ import { syncStatusLabel, useSyncStore } from '../store/sync';
 import { useUI } from '../store/ui';
 
 const navItems = [
-  { to: '/todos', label: '待办', icon: ListTodo },
-  { to: '/notes', label: '笔记', icon: FileText },
-  { to: '/bookmarks', label: '书签导航', icon: Bookmark },
-  { to: '/calendar', label: '日历', icon: Calendar },
-  { to: '/toolbox', label: '工具箱', icon: Wrench },
-  { to: '/assets', label: '素材库', icon: Library },
-  { to: '/settings', label: '设置', icon: Settings },
+  { to: '/todos', label: '待办', short: '待办', icon: ListTodo },
+  { to: '/notes', label: '笔记', short: '笔记', icon: FileText },
+  { to: '/bookmarks', label: '书签导航', short: '书签', icon: Bookmark },
+  { to: '/calendar', label: '日历', short: '日历', icon: Calendar },
+  { to: '/toolbox', label: '工具箱', short: '工具', icon: Wrench },
+  { to: '/assets', label: '素材库', short: '素材', icon: Library },
+  { to: '/settings', label: '设置', short: '设置', icon: Settings },
 ];
 
 const sideBtnCls =
@@ -86,8 +86,28 @@ export default function Layout() {
   }, [navigate]);
 
   return (
-    <div className="flex h-dvh bg-white text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
-      <aside className="flex w-14 shrink-0 flex-col border-r border-zinc-200 bg-zinc-50/80 dark:border-zinc-800 dark:bg-zinc-900/40 md:w-56">
+    <div className="flex h-dvh flex-col bg-white text-zinc-900 md:flex-row dark:bg-zinc-950 dark:text-zinc-100">
+      <header className="flex min-h-12 shrink-0 items-center justify-between border-b border-zinc-200 bg-white px-4 pt-[env(safe-area-inset-top)] md:hidden dark:border-zinc-800 dark:bg-zinc-950">
+        <div className="flex items-center gap-2">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white shadow-sm">
+            W
+          </div>
+          <span className="text-sm font-semibold">WorkDesk</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <MobileSyncButton />
+          <button
+            onClick={() => setPaletteOpen(true)}
+            title="命令面板"
+            aria-label="打开命令面板"
+            className="rounded-lg p-2 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+          >
+            <Command size={18} />
+          </button>
+        </div>
+      </header>
+
+      <aside className="hidden w-14 shrink-0 flex-col border-r border-zinc-200 bg-zinc-50/80 md:flex md:w-56 dark:border-zinc-800 dark:bg-zinc-900/40">
         <div className="flex h-14 items-center gap-2.5 px-3 md:px-4">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white shadow-sm">
             W
@@ -142,14 +162,35 @@ export default function Layout() {
         </div>
       </aside>
 
-      <main className="min-w-0 flex-1 overflow-hidden">
+      <main className="min-h-0 min-w-0 flex-1 overflow-hidden">
         <Outlet />
       </main>
+
+      <nav className="flex shrink-0 items-stretch border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden dark:border-zinc-800 dark:bg-zinc-950">
+        {navItems.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            title={item.label}
+            className={({ isActive }) =>
+              cn(
+                'flex min-w-0 flex-1 flex-col items-center gap-0.5 px-0.5 py-1.5 text-[10px] font-medium transition-colors',
+                isActive
+                  ? 'text-indigo-600 dark:text-indigo-400'
+                  : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200',
+              )
+            }
+          >
+            <item.icon size={19} className="shrink-0" />
+            <span className="max-w-full truncate">{item.short}</span>
+          </NavLink>
+        ))}
+      </nav>
     </div>
   );
 }
 
-function SyncIndicator() {
+function useSyncIndicator() {
   const navigate = useNavigate();
   const configured = useSyncStore((s) => s.configured);
   const status = useSyncStore((s) => s.status);
@@ -182,20 +223,37 @@ function SyncIndicator() {
   const Icon =
     status === 'syncing' ? RefreshCw : status === 'ok' ? Cloud : status === 'error' ? AlertTriangle : CloudOff;
 
+  const onClick = () => {
+    if (!configured) {
+      navigate('/settings');
+      return;
+    }
+    if (status !== 'syncing') void syncNow();
+  };
+
+  return { label, tone, title, Icon, onClick, syncing: status === 'syncing' };
+}
+
+function SyncIndicator() {
+  const { label, tone, title, Icon, onClick, syncing } = useSyncIndicator();
+  return (
+    <button onClick={onClick} title={title} className={cn(sideBtnCls, tone)}>
+      <Icon size={18} className={cn('shrink-0', syncing && 'animate-spin')} />
+      <span className="hidden truncate text-xs md:inline">{label}</span>
+    </button>
+  );
+}
+
+function MobileSyncButton() {
+  const { label, tone, title, Icon, onClick, syncing } = useSyncIndicator();
   return (
     <button
-      onClick={() => {
-        if (!configured) {
-          navigate('/settings');
-          return;
-        }
-        if (status !== 'syncing') void syncNow();
-      }}
+      onClick={onClick}
       title={title}
-      className={cn(sideBtnCls, tone)}
+      aria-label={label}
+      className={cn('rounded-lg p-2 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800', tone || 'text-zinc-500 dark:text-zinc-400')}
     >
-      <Icon size={18} className={cn('shrink-0', status === 'syncing' && 'animate-spin')} />
-      <span className="hidden truncate text-xs md:inline">{label}</span>
+      <Icon size={18} className={cn(syncing && 'animate-spin')} />
     </button>
   );
 }

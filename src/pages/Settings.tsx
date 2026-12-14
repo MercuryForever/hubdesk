@@ -136,13 +136,13 @@ export default function SettingsPage() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-3xl px-5 py-6 md:px-8 md:py-8">
+      <div className="mx-auto max-w-3xl px-4 py-5 sm:px-5 sm:py-6 md:px-8 md:py-8">
         <header className="mb-6">
           <h1 className="text-2xl font-semibold tracking-tight">设置</h1>
           <p className="mt-1 text-sm text-zinc-500">数据同步与工作台配置</p>
         </header>
 
-        <section className="mb-5 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/60">
+        <section className="mb-5 rounded-xl border border-zinc-200 bg-white p-4 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900/60">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <StatusIcon
@@ -175,7 +175,7 @@ export default function SettingsPage() {
           )}
         </section>
 
-        <section className="mb-5 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/60">
+        <section className="mb-5 rounded-xl border border-zinc-200 bg-white p-4 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900/60">
           <div className="mb-4 flex items-center gap-2">
             <KeyRound size={17} className="text-zinc-400" />
             <h2 className="text-sm font-semibold">GitHub 数据仓库</h2>
@@ -314,7 +314,7 @@ export default function SettingsPage() {
           </form>
         </section>
 
-        <section className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-5 text-sm leading-relaxed text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900/40 dark:text-zinc-400">
+        <section className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-4 text-sm leading-relaxed text-zinc-600 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900/40 dark:text-zinc-400">
           <h2 className="mb-2 text-sm font-semibold text-zinc-800 dark:text-zinc-100">如何配置同步</h2>
           <ol className="list-decimal space-y-1.5 pl-5 text-xs md:text-sm">
             <li>
