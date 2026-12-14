@@ -8,10 +8,12 @@ interface UIState {
   vimMode: boolean;
   paletteOpen: boolean;
   shortcutsOpen: boolean;
+  quickCaptureOpen: boolean;
   toggleTheme: () => void;
   setVimMode: (v: boolean) => void;
   setPaletteOpen: (open: boolean) => void;
   setShortcutsOpen: (open: boolean) => void;
+  setQuickCaptureOpen: (open: boolean) => void;
 }
 
 export const useUI = create<UIState>()(
@@ -24,10 +26,12 @@ export const useUI = create<UIState>()(
       vimMode: false,
       paletteOpen: false,
       shortcutsOpen: false,
+      quickCaptureOpen: false,
       toggleTheme: () => set({ theme: get().theme === 'dark' ? 'light' : 'dark' }),
       setVimMode: (vimMode) => set({ vimMode }),
       setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
       setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
+      setQuickCaptureOpen: (quickCaptureOpen) => set({ quickCaptureOpen }),
     }),
     {
       name: 'workdesk-ui',

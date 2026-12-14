@@ -12,6 +12,7 @@ import {
   Moon,
   RefreshCw,
   Settings,
+  SquarePen,
   Sun,
   Wrench,
 } from 'lucide-react';
@@ -47,6 +48,7 @@ export default function Layout() {
   const toggleTheme = useUI((s) => s.toggleTheme);
   const setPaletteOpen = useUI((s) => s.setPaletteOpen);
   const setShortcutsOpen = useUI((s) => s.setShortcutsOpen);
+  const setQuickCaptureOpen = useUI((s) => s.setQuickCaptureOpen);
 
   useEffect(() => {
     let pendingG: number | null = null;
@@ -55,7 +57,13 @@ export default function Layout() {
       if (mod && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         const ui = useUI.getState();
-        ui.setPaletteOpen(!ui.paletteOpen);
+        if (e.shiftKey) {
+          ui.setPaletteOpen(false);
+          ui.setQuickCaptureOpen(!ui.quickCaptureOpen);
+        } else {
+          ui.setQuickCaptureOpen(false);
+          ui.setPaletteOpen(!ui.paletteOpen);
+        }
         return;
       }
       if (isEditable(e.target) || mod || e.altKey) return;
@@ -96,6 +104,14 @@ export default function Layout() {
         </div>
         <div className="flex items-center gap-1">
           <MobileSyncButton />
+          <button
+            onClick={() => setQuickCaptureOpen(true)}
+            title="快速记录"
+            aria-label="快速记录"
+            className="rounded-lg p-2 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+          >
+            <SquarePen size={18} />
+          </button>
           <button
             onClick={() => setPaletteOpen(true)}
             title="命令面板"
@@ -146,6 +162,15 @@ export default function Layout() {
               <Command size={13} /> 命令面板
             </span>
             <kbd className="rounded bg-zinc-100 px-1 font-mono text-[10px] dark:bg-zinc-800">⌘K</kbd>
+          </button>
+          <button
+            onClick={() => setQuickCaptureOpen(true)}
+            className="mt-1.5 hidden items-center justify-between rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-500 transition-colors hover:border-zinc-300 hover:text-zinc-700 md:flex dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-200"
+          >
+            <span className="flex items-center gap-1.5">
+              <SquarePen size={13} /> 快速记录
+            </span>
+            <kbd className="rounded bg-zinc-100 px-1 font-mono text-[10px] dark:bg-zinc-800">⇧⌘K</kbd>
           </button>
         </nav>
 

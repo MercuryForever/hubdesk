@@ -3,6 +3,7 @@ import Modal from './Modal';
 
 const shortcuts: { keys: string[]; desc: string }[] = [
   { keys: ['Ctrl/⌘', 'K'], desc: '打开 / 关闭命令面板' },
+  { keys: ['Ctrl/⌘', 'Shift', 'K'], desc: '打开 / 关闭快速记录（待办 / 笔记 / 书签 / 日程）' },
   { keys: ['G', 'T'], desc: '前往待办' },
   { keys: ['G', 'N'], desc: '前往笔记' },
   { keys: ['G', 'B'], desc: '前往书签导航' },

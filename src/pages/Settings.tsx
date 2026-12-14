@@ -3,6 +3,8 @@ import {
   CheckCircle2,
   Cloud,
   CloudOff,
+  Database,
+  Download,
   ExternalLink,
   Eye,
   EyeOff,
@@ -11,10 +13,19 @@ import {
   RefreshCw,
   Save,
   Trash2,
+  Upload,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  createBackup,
+  downloadBackup,
+  importBackupMerge,
+  importBackupReplace,
+  MAX_BACKUP_BYTES,
+  parseBackup,
+} from '../lib/backup';
 import { createAdapter } from '../lib/sync/adapters';
-import type { RepoInfo, SyncConfig } from '../lib/sync/adapter';
+import type { DataSnapshot, RepoInfo, SyncConfig } from '../lib/sync/adapter';
 import { clearConfig, loadConfig, saveConfig } from '../lib/sync/config';
 import { formatTime } from '../lib/utils';
 import { syncStatusLabel, useSyncStore, type SyncStatus } from '../store/sync';
@@ -37,6 +48,18 @@ const statusTone: Record<SyncStatus, string> = {
   offline: 'text-amber-600 dark:text-amber-400',
 };
 
+interface PendingImport {
+  fileName: string;
+  exportedAt: string;
+  snapshot: DataSnapshot;
+}
+
+function formatExportedAt(value: string): string {
+  if (!value) return '未知';
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? value : d.toLocaleString('zh-CN');
+}
+
 export default function SettingsPage() {
   const configured = useSyncStore((s) => s.configured);
   const status = useSyncStore((s) => s.status);
@@ -55,6 +78,11 @@ export default function SettingsPage() {
   const [testing, setTesting] = useState(false);
   const [repoInfo, setRepoInfo] = useState<RepoInfo | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [backupMsg, setBackupMsg] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
+  const [pendingImport, setPendingImport] = useState<PendingImport | null>(null);
+  const [confirmReplace, setConfirmReplace] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   useEffect(() => {
     const config = loadConfig();
@@ -129,6 +157,56 @@ export default function SettingsPage() {
     setConfirmClear(false);
     setFormMsg({ type: 'ok', text: '已清除本机保存的同步配置和令牌（本地数据不受影响）' });
     refresh();
+  };
+
+  const handleExportBackup = async () => {
+    setBackupMsg(null);
+    try {
+      const { filename, content } = await createBackup();
+      downloadBackup(filename, content);
+      setBackupMsg({ type: 'ok', text: `已导出备份：${filename}` });
+    } catch (err) {
+      setBackupMsg({ type: 'error', text: `导出失败：${err instanceof Error ? err.message : String(err)}` });
+    }
+  };
+
+  const handlePickBackup = async (file: File | undefined) => {
+    if (!file) return;
+    setBackupMsg(null);
+    setPendingImport(null);
+    setConfirmReplace(false);
+    if (file.size > MAX_BACKUP_BYTES) {
+      setBackupMsg({ type: 'error', text: '备份文件过大（超过 20 MB）' });
+      return;
+    }
+    try {
+      const text = await file.text();
+      const { snapshot, exportedAt } = parseBackup(text);
+      setPendingImport({ fileName: file.name, exportedAt, snapshot });
+    } catch (err) {
+      setBackupMsg({ type: 'error', text: err instanceof Error ? err.message : String(err) });
+    }
+  };
+
+  const handleImportBackup = async (mode: 'merge' | 'replace') => {
+    if (!pendingImport) return;
+    setImporting(true);
+    try {
+      if (mode === 'merge') await importBackupMerge(pendingImport.snapshot);
+      else await importBackupReplace(pendingImport.snapshot);
+      const s = pendingImport.snapshot;
+      const counts = `待办 ${s.todos.length} · 笔记 ${s.notes.length} · 书签 ${s.bookmarks.length} · 日程 ${s.events.length} · 素材 ${s.assets.length}`;
+      setPendingImport(null);
+      setConfirmReplace(false);
+      setBackupMsg({
+        type: 'ok',
+        text: `${mode === 'merge' ? '已合并导入' : '已覆盖还原'}（${counts}），本地数据已更新`,
+      });
+    } catch (err) {
+      setBackupMsg({ type: 'error', text: `导入失败：${err instanceof Error ? err.message : String(err)}` });
+    } finally {
+      setImporting(false);
+    }
   };
 
   const StatusIcon =
@@ -312,6 +390,114 @@ export default function SettingsPage() {
               )}
             </div>
           </form>
+        </section>
+
+        <section className="mb-5 rounded-xl border border-zinc-200 bg-white p-4 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900/60">
+          <div className="mb-1 flex items-center gap-2">
+            <Database size={17} className="text-zinc-400" />
+            <h2 className="text-sm font-semibold">数据备份</h2>
+          </div>
+          <p className="mb-4 text-xs leading-relaxed text-zinc-500">
+            将全部本地数据（待办、笔记、书签、日程、素材及删除记录）导出为单个 JSON 文件，不包含同步令牌与界面偏好；导入时可选择与现有数据合并，或完全覆盖还原。
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => void handleExportBackup()} className={primaryBtnCls}>
+              <Download size={15} /> 导出备份
+            </button>
+            <button type="button" onClick={() => fileInputRef.current?.click()} className={secondaryBtnCls}>
+              <Upload size={15} /> 导入备份
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,application/json"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                void handlePickBackup(file);
+              }}
+            />
+          </div>
+
+          {pendingImport && (
+            <div className="mt-4 rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-xs dark:border-zinc-800 dark:bg-zinc-900/60">
+              <div className="truncate font-medium text-zinc-700 dark:text-zinc-200">{pendingImport.fileName}</div>
+              <div className="mt-1 text-zinc-500">
+                导出时间：{formatExportedAt(pendingImport.exportedAt)} · 待办 {pendingImport.snapshot.todos.length} · 笔记{' '}
+                {pendingImport.snapshot.notes.length} · 书签 {pendingImport.snapshot.bookmarks.length} · 日程{' '}
+                {pendingImport.snapshot.events.length} · 素材 {pendingImport.snapshot.assets.length}
+              </div>
+              <p className="mt-2 leading-relaxed text-zinc-500">
+                「合并导入」按 id 与更新时间合并，保留两侧较新数据；「覆盖还原」会用备份完全替换当前本地数据，当前数据将被删除。
+              </p>
+              {confirmReplace ? (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span className="text-red-600 dark:text-red-400">确定覆盖当前本地数据且无法撤销？</span>
+                  <button
+                    type="button"
+                    onClick={() => void handleImportBackup('replace')}
+                    disabled={importing}
+                    className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {importing ? '导入中…' : '确认覆盖'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReplace(false)}
+                    disabled={importing}
+                    className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-colors hover:bg-zinc-200 dark:hover:bg-zinc-800"
+                  >
+                    取消
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleImportBackup('merge')}
+                    disabled={importing}
+                    className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {importing ? '导入中…' : '合并导入'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReplace(true)}
+                    disabled={importing}
+                    className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-500/10"
+                  >
+                    覆盖还原
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPendingImport(null)}
+                    disabled={importing}
+                    className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-colors hover:bg-zinc-200 dark:hover:bg-zinc-800"
+                  >
+                    取消
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {backupMsg && (
+            <div
+              className={`mt-4 flex items-start gap-2 rounded-lg px-3 py-2 text-xs ${
+                backupMsg.type === 'ok'
+                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
+                  : 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400'
+              }`}
+            >
+              {backupMsg.type === 'ok' ? (
+                <CheckCircle2 size={14} className="mt-0.5 shrink-0" />
+              ) : (
+                <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+              )}
+              <span className="break-all">{backupMsg.text}</span>
+            </div>
+          )}
         </section>
 
         <section className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-4 text-sm leading-relaxed text-zinc-600 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900/40 dark:text-zinc-400">

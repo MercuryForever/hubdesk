@@ -14,6 +14,7 @@ import {
   Plus,
   RefreshCw,
   Settings,
+  SquarePen,
   Sun,
   Terminal,
   Wrench,
@@ -36,6 +37,7 @@ export default function CommandPalette() {
   const vimMode = useUI((s) => s.vimMode);
   const setVimMode = useUI((s) => s.setVimMode);
   const setShortcutsOpen = useUI((s) => s.setShortcutsOpen);
+  const setQuickCaptureOpen = useUI((s) => s.setQuickCaptureOpen);
   const syncConfigured = useSyncStore((s) => s.configured);
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
@@ -68,6 +70,7 @@ export default function CommandPalette() {
       { id: 'nav-toolbox', label: '前往：工具箱', icon: Wrench, run: () => navigate('/toolbox') },
       { id: 'nav-assets', label: '前往：素材库', icon: Library, run: () => navigate('/assets') },
       { id: 'nav-settings', label: '前往：设置', icon: Settings, run: () => navigate('/settings') },
+      { id: 'quick-capture', label: '快速记录（待办 / 笔记 / 书签 / 日程）', icon: SquarePen, run: () => setQuickCaptureOpen(true) },
       { id: 'new-todo', label: '新建待办', icon: ListPlus, run: () => navigate(`/todos?new=${Date.now()}`) },
       { id: 'new-note', label: '新建笔记', icon: FilePlus2, run: () => navigate(`/notes?new=${Date.now()}`) },
       { id: 'new-bookmark', label: '新建书签', icon: Plus, run: () => navigate(`/bookmarks?new=${Date.now()}`) },
@@ -99,7 +102,7 @@ export default function CommandPalette() {
           ]
         : []),
     ],
-    [navigate, theme, toggleTheme, vimMode, setVimMode, setShortcutsOpen, syncConfigured],
+    [navigate, theme, toggleTheme, vimMode, setVimMode, setShortcutsOpen, setQuickCaptureOpen, syncConfigured],
   );
 
   const q = search.trim().toLowerCase();

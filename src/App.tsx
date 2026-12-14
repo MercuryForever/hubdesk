@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import CommandPalette from './components/CommandPalette';
 import Layout from './components/Layout';
+import QuickCapture from './components/QuickCapture';
 import ShortcutsDialog from './components/ShortcutsDialog';
 import { startAutoSync } from './lib/sync/scheduler';
 import BookmarksPage from './pages/Bookmarks';
@@ -39,6 +40,7 @@ export default function App() {
         </Route>
       </Routes>
       <CommandPalette />
+      <QuickCapture />
       <ShortcutsDialog />
     </>
   );
