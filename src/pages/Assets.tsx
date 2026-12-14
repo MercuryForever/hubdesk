@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Check, Copy, Library, Pencil, Plus, Search, Star, Trash2, X } from 'lucide-react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Check, Copy, Library, Pencil, Plus, Search, Star, Trash2, Upload, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Modal from '../components/Modal';
 import { db, deleteAsset, uid } from '../lib/db';
@@ -35,6 +35,79 @@ const typeMeta: Record<AssetType, { label: string; badge: string }> = {
 
 const TYPE_KEYS = Object.keys(typeMeta) as AssetType[];
 
+const MAX_IMPORT_BYTES = 512 * 1024;
+
+const EXT_LANGUAGE: Record<string, string> = {
+  ts: 'typescript',
+  tsx: 'tsx',
+  js: 'javascript',
+  jsx: 'jsx',
+  mjs: 'javascript',
+  cjs: 'javascript',
+  json: 'json',
+  md: 'markdown',
+  markdown: 'markdown',
+  txt: 'text',
+  css: 'css',
+  scss: 'scss',
+  less: 'less',
+  html: 'html',
+  vue: 'vue',
+  svelte: 'svelte',
+  py: 'python',
+  go: 'go',
+  rs: 'rust',
+  java: 'java',
+  kt: 'kotlin',
+  swift: 'swift',
+  php: 'php',
+  rb: 'ruby',
+  c: 'c',
+  h: 'c',
+  cpp: 'cpp',
+  cs: 'csharp',
+  sh: 'bash',
+  bash: 'bash',
+  zsh: 'zsh',
+  ps1: 'powershell',
+  bat: 'batch',
+  cmd: 'batch',
+  sql: 'sql',
+  yml: 'yaml',
+  yaml: 'yaml',
+  toml: 'toml',
+  xml: 'xml',
+  ini: 'ini',
+  env: 'dotenv',
+  dockerfile: 'dockerfile',
+  graphql: 'graphql',
+  prisma: 'prisma',
+  lua: 'lua',
+  dart: 'dart',
+};
+
+const SPECIAL_FILES: Record<string, string> = {
+  dockerfile: 'dockerfile',
+  makefile: 'makefile',
+  '.env': 'dotenv',
+  '.gitignore': 'gitignore',
+  '.editorconfig': 'editorconfig',
+};
+
+function inferLanguage(fileName: string): string {
+  const lower = fileName.toLowerCase();
+  if (SPECIAL_FILES[lower]) return SPECIAL_FILES[lower];
+  const dot = lower.lastIndexOf('.');
+  if (dot <= 0) return '';
+  return EXT_LANGUAGE[lower.slice(dot + 1)] ?? lower.slice(dot + 1);
+}
+
+function inferTitle(fileName: string): string {
+  const dot = fileName.lastIndexOf('.');
+  if (dot <= 0) return fileName;
+  return fileName.slice(0, dot) || fileName;
+}
+
 export default function AssetsPage() {
   const assets = useLiveQuery(() => db.assets.orderBy('updatedAt').reverse().toArray(), []) ?? [];
   const [search, setSearch] = useState('');
@@ -44,6 +117,9 @@ export default function AssetsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Asset | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [notice, setNotice] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const noticeTimer = useRef<number | undefined>(undefined);
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const newParam = params.get('new');
@@ -87,6 +163,53 @@ export default function AssetsPage() {
     window.setTimeout(() => setCopiedId((cur) => (cur === asset.id ? null : cur)), 1500);
   };
 
+  const showNotice = (msg: string) => {
+    setNotice(msg);
+    window.clearTimeout(noticeTimer.current);
+    noticeTimer.current = window.setTimeout(() => setNotice(''), 4000);
+  };
+
+  useEffect(() => () => window.clearTimeout(noticeTimer.current), []);
+
+  const importFiles = async (selected: File[]) => {
+    if (selected.length === 0) return;
+    const items: Asset[] = [];
+    let skipped = 0;
+    for (const file of selected) {
+      if (file.size > MAX_IMPORT_BYTES) {
+        skipped++;
+        continue;
+      }
+      try {
+        const text = await file.text();
+        if (text.includes('\u0000')) {
+          skipped++;
+          continue;
+        }
+        const now = Date.now();
+        items.push({
+          id: uid(),
+          title: inferTitle(file.name),
+          type: 'snippet',
+          language: inferLanguage(file.name),
+          content: text,
+          tags: [],
+          favorite: false,
+          createdAt: now,
+          updatedAt: now,
+        });
+      } catch {
+        skipped++;
+      }
+    }
+    if (items.length > 0) await db.assets.bulkAdd(items);
+    if (items.length === 0) {
+      showNotice(`未导入文件：仅支持小于 ${MAX_IMPORT_BYTES / 1024} KB 的文本/代码文件`);
+    } else {
+      showNotice(skipped > 0 ? `已导入 ${items.length} 个文件，跳过 ${skipped} 个（非文本或过大）` : `已导入 ${items.length} 个文件`);
+    }
+  };
+
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-6xl px-5 py-6 md:px-8 md:py-8">
@@ -98,6 +221,24 @@ export default function AssetsPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            {notice && <span className="text-xs text-zinc-500 dark:text-zinc-400">{notice}</span>}
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? []);
+                e.target.value = '';
+                void importFiles(files);
+              }}
+            />
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              className="flex h-9 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:border-indigo-300 hover:text-indigo-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-indigo-500/50 dark:hover:text-indigo-400"
+            >
+              <Upload size={15} /> 选择文件
+            </button>
             <div className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 dark:border-zinc-800 dark:bg-zinc-900">
               <Search size={14} className="shrink-0 text-zinc-400" />
               <input
@@ -194,7 +335,7 @@ export default function AssetsPage() {
           <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-200 py-16 text-sm text-zinc-500 dark:border-zinc-800">
             <Library size={28} strokeWidth={1.5} className="text-zinc-400" />
             {assets.length === 0
-              ? '还没有素材，点击右上角「添加素材」收藏代码片段、Prompt 或常用命令'
+              ? '还没有素材，点击右上角「添加素材」或「选择文件」导入代码片段、Prompt 或常用命令'
               : '没有匹配的素材'}
           </div>
         ) : (
