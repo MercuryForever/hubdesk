@@ -6,6 +6,8 @@ export const DATA_FILES = {
   todos: 'data/todos.json',
   notes: 'data/notes.json',
   bookmarks: 'data/bookmarks.json',
+  events: 'data/events.json',
+  assets: 'data/assets.json',
   tombstones: 'data/tombstones.json',
 } as const;
 
@@ -68,6 +70,8 @@ function snapshotEquals(a: DataSnapshot, b: DataSnapshot): boolean {
     stableStringify(a.todos) === stableStringify(b.todos) &&
     stableStringify(a.notes) === stableStringify(b.notes) &&
     stableStringify(a.bookmarks) === stableStringify(b.bookmarks) &&
+    stableStringify(a.events) === stableStringify(b.events) &&
+    stableStringify(a.assets) === stableStringify(b.assets) &&
     stableStringify(a.tombstones) === stableStringify(b.tombstones)
   );
 }
@@ -84,6 +88,8 @@ export function mergeSnapshot(local: DataSnapshot, remote: DataSnapshot): MergeR
     todos: mergeItems(local.todos, remote.todos, 'todos', tombstoneMap),
     notes: mergeItems(local.notes, remote.notes, 'notes', tombstoneMap),
     bookmarks: mergeItems(local.bookmarks, remote.bookmarks, 'bookmarks', tombstoneMap),
+    events: mergeItems(local.events, remote.events, 'events', tombstoneMap),
+    assets: mergeItems(local.assets, remote.assets, 'assets', tombstoneMap),
     tombstones,
   };
   return { merged, needsPush: !snapshotEquals(merged, remote) };
@@ -99,6 +105,8 @@ export function serializeSnapshot(snapshot: DataSnapshot): Record<string, string
     [DATA_FILES.todos]: file(sortById(snapshot.todos)),
     [DATA_FILES.notes]: file(sortById(snapshot.notes)),
     [DATA_FILES.bookmarks]: file(sortById(snapshot.bookmarks)),
+    [DATA_FILES.events]: file(sortById(snapshot.events)),
+    [DATA_FILES.assets]: file(sortById(snapshot.assets)),
     [DATA_FILES.tombstones]: file([...snapshot.tombstones].sort((a, b) => a.key.localeCompare(b.key))),
   };
 }
@@ -135,36 +143,53 @@ export function deserializeSnapshot(files: Record<string, string | null>): DataS
   const rawTodos = readItems<unknown>(files, DATA_FILES.todos);
   const rawNotes = readItems<unknown>(files, DATA_FILES.notes);
   const rawBookmarks = readItems<unknown>(files, DATA_FILES.bookmarks);
+  const rawEvents = readItems<unknown>(files, DATA_FILES.events);
+  const rawAssets = readItems<unknown>(files, DATA_FILES.assets);
   const rawTombstones = readItems<unknown>(files, DATA_FILES.tombstones);
 
   const isItem = (v: Record<string, unknown>) => typeof v.id === 'string' && typeof v.updatedAt === 'number';
+  const collections = new Set(['todos', 'notes', 'bookmarks', 'events', 'assets']);
   const isTombstone = (v: Record<string, unknown>) =>
     typeof v.key === 'string' &&
     typeof v.id === 'string' &&
     typeof v.deletedAt === 'number' &&
-    (v.collection === 'todos' || v.collection === 'notes' || v.collection === 'bookmarks');
+    typeof v.collection === 'string' &&
+    collections.has(v.collection);
 
   assertItems(rawTodos, DATA_FILES.todos, isItem);
   assertItems(rawNotes, DATA_FILES.notes, isItem);
   assertItems(rawBookmarks, DATA_FILES.bookmarks, isItem);
+  assertItems(rawEvents, DATA_FILES.events, isItem);
+  assertItems(rawAssets, DATA_FILES.assets, isItem);
   assertItems(rawTombstones, DATA_FILES.tombstones, isTombstone);
 
   const snapshot = {
     todos: rawTodos as DataSnapshot['todos'],
     notes: rawNotes as DataSnapshot['notes'],
     bookmarks: rawBookmarks as DataSnapshot['bookmarks'],
+    events: rawEvents as DataSnapshot['events'],
+    assets: rawAssets as DataSnapshot['assets'],
     tombstones: rawTombstones as DataSnapshot['tombstones'],
   };
   return {
     todos: sortById(snapshot.todos),
     notes: sortById(snapshot.notes),
     bookmarks: sortById(snapshot.bookmarks),
+    events: sortById(snapshot.events),
+    assets: sortById(snapshot.assets),
     tombstones: [...snapshot.tombstones].sort((a, b) => a.key.localeCompare(b.key)),
   };
 }
 
 export function isEmptySnapshot(snapshot: DataSnapshot): boolean {
-  return snapshot.todos.length === 0 && snapshot.notes.length === 0 && snapshot.bookmarks.length === 0 && snapshot.tombstones.length === 0;
+  return (
+    snapshot.todos.length === 0 &&
+    snapshot.notes.length === 0 &&
+    snapshot.bookmarks.length === 0 &&
+    snapshot.events.length === 0 &&
+    snapshot.assets.length === 0 &&
+    snapshot.tombstones.length === 0
+  );
 }
 
 export function emptyRemoteFiles(): Record<string, string | null> {

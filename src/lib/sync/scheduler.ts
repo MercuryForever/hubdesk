@@ -22,6 +22,12 @@ function registerChangeHooks(): void {
   db.bookmarks.hook('creating', mark);
   db.bookmarks.hook('updating', mark);
   db.bookmarks.hook('deleting', mark);
+  db.events.hook('creating', mark);
+  db.events.hook('updating', mark);
+  db.events.hook('deleting', mark);
+  db.assets.hook('creating', mark);
+  db.assets.hook('updating', mark);
+  db.assets.hook('deleting', mark);
   db.tombstones.hook('creating', mark);
   db.tombstones.hook('updating', mark);
   db.tombstones.hook('deleting', mark);

@@ -16,13 +16,15 @@ interface ItemOps<T> {
 }
 
 export async function loadLocalSnapshot(): Promise<DataSnapshot> {
-  const [todos, notes, bookmarks, tombstones] = await Promise.all([
+  const [todos, notes, bookmarks, events, assets, tombstones] = await Promise.all([
     db.todos.toArray(),
     db.notes.toArray(),
     db.bookmarks.toArray(),
+    db.events.toArray(),
+    db.assets.toArray(),
     db.tombstones.toArray(),
   ]);
-  return { todos, notes, bookmarks, tombstones };
+  return { todos, notes, bookmarks, events, assets, tombstones };
 }
 
 async function applyItems<T extends SyncableItem>(
@@ -70,7 +72,10 @@ async function applyTombstones(merged: Tombstone[]): Promise<void> {
 
 export async function applySnapshotToLocal(merged: DataSnapshot): Promise<void> {
   await suppressNotify(async () => {
-    await db.transaction('rw', db.todos, db.notes, db.bookmarks, db.tombstones, async () => {
+    await db.transaction(
+      'rw',
+      [db.todos, db.notes, db.bookmarks, db.events, db.assets, db.tombstones],
+      async () => {
       const tombstoneMap = new Map(merged.tombstones.map((t) => [t.key, t]));
       await applyItems(
         {
@@ -114,6 +119,34 @@ export async function applySnapshotToLocal(merged: DataSnapshot): Promise<void> 
         tombstoneMap,
         'bookmarks',
       );
+      await applyItems(
+        {
+          getAll: () => db.events.toArray(),
+          putMany: async (items) => {
+            await db.events.bulkPut(items);
+          },
+          remove: async (id) => {
+            await db.events.delete(id);
+          },
+        },
+        merged.events,
+        tombstoneMap,
+        'events',
+      );
+      await applyItems(
+        {
+          getAll: () => db.assets.toArray(),
+          putMany: async (items) => {
+            await db.assets.bulkPut(items);
+          },
+          remove: async (id) => {
+            await db.assets.delete(id);
+          },
+        },
+        merged.assets,
+        tombstoneMap,
+        'assets',
+      );
       await applyTombstones(merged.tombstones);
     });
   });
@@ -129,7 +162,14 @@ export async function syncWithAdapter(adapter: SyncAdapter, maxAttempts = 3): Pr
     const local = await loadLocalSnapshot();
     const remote = await adapter.pull();
     const { merged, needsPush } = mergeSnapshot(local, remote.snapshot);
-    const hasLocalData = merged.todos.length + merged.notes.length + merged.bookmarks.length + merged.tombstones.length > 0;
+    const hasLocalData =
+      merged.todos.length +
+        merged.notes.length +
+        merged.bookmarks.length +
+        merged.events.length +
+        merged.assets.length +
+        merged.tombstones.length >
+      0;
 
     if (!needsPush && (remote.revision !== null || !hasLocalData)) {
       await applySnapshotToLocal(merged);

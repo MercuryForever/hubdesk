@@ -8,6 +8,9 @@ import BookmarksPage from './pages/Bookmarks';
 import NotesPage from './pages/Notes';
 import SettingsPage from './pages/Settings';
 import TodosPage from './pages/Todos';
+import AssetsPage from './pages/Assets';
+import CalendarPage from './pages/Calendar';
+import ToolboxPage from './pages/Toolbox';
 import { useUI } from './store/ui';
 
 export default function App() {
@@ -28,6 +31,9 @@ export default function App() {
           <Route path="todos" element={<TodosPage />} />
           <Route path="notes" element={<NotesPage />} />
           <Route path="bookmarks" element={<BookmarksPage />} />
+          <Route path="calendar" element={<CalendarPage />} />
+          <Route path="toolbox" element={<ToolboxPage />} />
+          <Route path="assets" element={<AssetsPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/todos" replace />} />
         </Route>

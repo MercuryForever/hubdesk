@@ -1,9 +1,11 @@
-import type { Bookmark, Note, Todo, Tombstone } from '../types';
+import type { Asset, Bookmark, CalendarEvent, Note, Todo, Tombstone } from '../types';
 
 export interface DataSnapshot {
   todos: Todo[];
   notes: Note[];
   bookmarks: Bookmark[];
+  events: CalendarEvent[];
+  assets: Asset[];
   tombstones: Tombstone[];
 }
 
@@ -48,5 +50,5 @@ export class SyncConflictError extends Error {
 }
 
 export function emptySnapshot(): DataSnapshot {
-  return { todos: [], notes: [], bookmarks: [], tombstones: [] };
+  return { todos: [], notes: [], bookmarks: [], events: [], assets: [], tombstones: [] };
 }

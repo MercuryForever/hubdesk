@@ -29,3 +29,19 @@ export function formatDue(due: string): string {
 export function isOverdue(due: string): boolean {
   return due < todayStr();
 }
+
+export function parseDateStr(date: string): Date {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(y, (m || 1) - 1, d || 1);
+}
+
+export function formatDateLabel(date: string): string {
+  const d = parseDateStr(date);
+  const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  const today = todayStr();
+  if (date === today) return `今天 · ${d.getMonth() + 1}月${d.getDate()}日 ${weekdays[d.getDay()]}`;
+  if (date === toDateStr(addDays(new Date(), 1))) {
+    return `明天 · ${d.getMonth() + 1}月${d.getDate()}日 ${weekdays[d.getDay()]}`;
+  }
+  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${weekdays[d.getDay()]}`;
+}

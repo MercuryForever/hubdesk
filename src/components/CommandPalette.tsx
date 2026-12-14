@@ -2,9 +2,12 @@ import { Command } from 'cmdk';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   Bookmark,
+  CalendarDays,
+  CalendarPlus,
   FilePlus2,
   FileText,
   Keyboard,
+  Library,
   ListPlus,
   ListTodo,
   Moon,
@@ -13,10 +16,12 @@ import {
   Settings,
   Sun,
   Terminal,
+  Wrench,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { db } from '../lib/db';
+import { copyText } from '../lib/utils';
 import { useSyncStore } from '../store/sync';
 import { useUI } from '../store/ui';
 
@@ -38,6 +43,8 @@ export default function CommandPalette() {
   const todos = useLiveQuery(() => db.todos.toArray(), [], []);
   const notes = useLiveQuery(() => db.notes.orderBy('updatedAt').reverse().toArray(), [], []);
   const bookmarks = useLiveQuery(() => db.bookmarks.toArray(), [], []);
+  const events = useLiveQuery(() => db.events.toArray(), [], []);
+  const assets = useLiveQuery(() => db.assets.orderBy('updatedAt').reverse().toArray(), [], []);
 
   useEffect(() => {
     if (open) setSearch('');
@@ -57,10 +64,15 @@ export default function CommandPalette() {
       { id: 'nav-todos', label: '前往：待办', icon: ListTodo, run: () => navigate('/todos') },
       { id: 'nav-notes', label: '前往：笔记', icon: FileText, run: () => navigate('/notes') },
       { id: 'nav-bookmarks', label: '前往：书签导航', icon: Bookmark, run: () => navigate('/bookmarks') },
+      { id: 'nav-calendar', label: '前往：日历', icon: CalendarDays, run: () => navigate('/calendar') },
+      { id: 'nav-toolbox', label: '前往：工具箱', icon: Wrench, run: () => navigate('/toolbox') },
+      { id: 'nav-assets', label: '前往：素材库', icon: Library, run: () => navigate('/assets') },
       { id: 'nav-settings', label: '前往：设置', icon: Settings, run: () => navigate('/settings') },
       { id: 'new-todo', label: '新建待办', icon: ListPlus, run: () => navigate(`/todos?new=${Date.now()}`) },
       { id: 'new-note', label: '新建笔记', icon: FilePlus2, run: () => navigate(`/notes?new=${Date.now()}`) },
       { id: 'new-bookmark', label: '新建书签', icon: Plus, run: () => navigate(`/bookmarks?new=${Date.now()}`) },
+      { id: 'new-event', label: '新建日程', icon: CalendarPlus, run: () => navigate(`/calendar?new=${Date.now()}`) },
+      { id: 'new-asset', label: '新建素材', icon: Plus, run: () => navigate(`/assets?new=${Date.now()}`) },
       {
         id: 'toggle-theme',
         label: theme === 'dark' ? '切换到浅色模式' : '切换到深色模式',
@@ -99,6 +111,16 @@ export default function CommandPalette() {
   const matchBookmarks = q
     ? bookmarks
         .filter((b) => `${b.title} ${b.url} ${b.description}`.toLowerCase().includes(q))
+        .slice(0, 5)
+    : [];
+  const matchEvents = q
+    ? events
+        .filter((e) => `${e.title} ${e.description} ${e.date}`.toLowerCase().includes(q))
+        .slice(0, 5)
+    : [];
+  const matchAssets = q
+    ? assets
+        .filter((a) => `${a.title} ${a.content} ${a.language} ${a.tags.join(' ')}`.toLowerCase().includes(q))
         .slice(0, 5)
     : [];
 
@@ -182,6 +204,40 @@ export default function CommandPalette() {
                   >
                     <Bookmark size={15} className="shrink-0 text-zinc-500" />
                     <span className="truncate">{b.title}</span>
+                  </Command.Item>
+                ))}
+              </Command.Group>
+            )}
+
+            {matchEvents.length > 0 && (
+              <Command.Group heading="日程">
+                {matchEvents.map((e) => (
+                  <Command.Item
+                    key={e.id}
+                    value={`event-${e.id}`}
+                    onSelect={() => run(() => navigate(`/calendar?date=${e.date}`))}
+                    className={itemCls}
+                  >
+                    <CalendarDays size={15} className="shrink-0 text-zinc-500" />
+                    <span className="truncate">{e.title}</span>
+                    <span className="ml-auto shrink-0 text-[11px] text-zinc-400">{e.date}</span>
+                  </Command.Item>
+                ))}
+              </Command.Group>
+            )}
+
+            {matchAssets.length > 0 && (
+              <Command.Group heading="素材">
+                {matchAssets.map((a) => (
+                  <Command.Item
+                    key={a.id}
+                    value={`asset-${a.id}`}
+                    onSelect={() => run(() => void copyText(a.content))}
+                    className={itemCls}
+                  >
+                    <Library size={15} className="shrink-0 text-zinc-500" />
+                    <span className="truncate">{a.title}</span>
+                    <span className="ml-auto shrink-0 text-[11px] text-zinc-400">复制</span>
                   </Command.Item>
                 ))}
               </Command.Group>

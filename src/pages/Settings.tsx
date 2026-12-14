@@ -339,8 +339,9 @@ export default function SettingsPage() {
             <li>把仓库名和令牌填入上方并测试连接；其他设备用同一仓库与令牌配置后即可自动同步。</li>
           </ol>
           <p className="mt-3 border-t border-zinc-200 pt-3 text-xs dark:border-zinc-800">
-            数据存放在私有仓库的 <code className="font-mono">data/</code> 目录（todos / notes / bookmarks / tombstones
-            四个 JSON 文件），通过 GitHub Git Data API 批量提交，按条目 updatedAt 合并，删除用 tombstone 记录并在设备间传播。
+            数据存放在私有仓库的 <code className="font-mono">data/</code> 目录（todos / notes / bookmarks / events / assets /
+            tombstones 六个 JSON 文件），通过 GitHub Git Data API 批量提交，按条目 updatedAt 合并，删除用 tombstone
+            记录并在设备间传播。
             令牌仅保存在当前浏览器的 localStorage，不会写入代码或同步仓库；建议定期在 GitHub 轮换。
           </p>
         </section>

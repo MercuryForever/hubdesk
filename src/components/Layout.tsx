@@ -1,16 +1,19 @@
 import {
   AlertTriangle,
   Bookmark,
+  Calendar,
   Cloud,
   CloudOff,
   Command,
   FileText,
   Keyboard,
+  Library,
   ListTodo,
   Moon,
   RefreshCw,
   Settings,
   Sun,
+  Wrench,
 } from 'lucide-react';
 import { useEffect } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
@@ -22,6 +25,9 @@ const navItems = [
   { to: '/todos', label: '待办', icon: ListTodo },
   { to: '/notes', label: '笔记', icon: FileText },
   { to: '/bookmarks', label: '书签导航', icon: Bookmark },
+  { to: '/calendar', label: '日历', icon: Calendar },
+  { to: '/toolbox', label: '工具箱', icon: Wrench },
+  { to: '/assets', label: '素材库', icon: Library },
   { to: '/settings', label: '设置', icon: Settings },
 ];
 
@@ -58,7 +64,15 @@ export default function Layout() {
         return;
       }
       if (pendingG !== null && Date.now() - pendingG < 1200) {
-        const map: Record<string, string> = { t: '/todos', n: '/notes', b: '/bookmarks', s: '/settings' };
+        const map: Record<string, string> = {
+          t: '/todos',
+          n: '/notes',
+          b: '/bookmarks',
+          c: '/calendar',
+          k: '/toolbox',
+          a: '/assets',
+          s: '/settings',
+        };
         const dest = map[e.key.toLowerCase()];
         pendingG = null;
         if (dest) {
