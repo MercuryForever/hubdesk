@@ -1,6 +1,6 @@
-# WorkDesk CLI / MCP
+# Hubdesk CLI / MCP
 
-让不同 agent 用一句话读写你在 WorkDesk 里的项目记忆（概览 `readme`、计划 `plan`、进度 `status`、进展 `log`、资料 `note`）。数据与网页端共用同一个 GitHub 私有数据仓库里的 `data/projects.json` 与 `data/projectDocs.json`，网页端同步后即可看到。
+让不同 agent 用一句话读写你在 Hubdesk 里的项目记忆（概览 `readme`、计划 `plan`、进度 `status`、进展 `log`、资料 `note`）。数据与网页端共用同一个 GitHub 私有数据仓库里的 `data/projects.json` 与 `data/projectDocs.json`，网页端同步后即可看到。
 
 - `cli/workdesk.mjs`：命令行工具，适合终端、脚本与支持 shell 的 agent。
 - `cli/mcp.mjs`：零依赖 stdio MCP server，适合 Claude Code、Codex CLI 等支持 MCP 的 agent。
@@ -79,7 +79,7 @@ node cli/workdesk.mjs update my-app --kind note --note-id <noteId> --file ./ARCH
   "mcpServers": {
     "workdesk": {
       "command": "node",
-      "args": ["G:/gitProject/workdesktop/cli/mcp.mjs"],
+      "args": ["G:/gitProject/hubdesk/cli/mcp.mjs"],
       "env": {
         "WORKDESK_OWNER": "MercuryForever",
         "WORKDESK_REPO": "workbench-data",

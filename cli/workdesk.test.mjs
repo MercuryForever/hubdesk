@@ -93,7 +93,7 @@ test('CLI core roundtrip against mock GitHub Contents API', async () => {
     const store = new GitHubStore(resolveConfig());
     const project = await initProject(store, {
       slug: 'workdesk',
-      name: 'WorkDesk',
+      name: 'Hubdesk',
       description: '个人工作台',
       tags: ['react', 'pwa'],
     });
@@ -108,7 +108,7 @@ test('CLI core roundtrip against mock GitHub Contents API', async () => {
 
     await updateDoc(store, 'workdesk', {
       kind: 'readme',
-      content: '# WorkDesk\n\n本地优先的个人工作台。',
+      content: '# Hubdesk\n\n本地优先的个人工作台。',
       source: 'claude-code',
     });
     await updateDoc(store, 'workdesk', {
@@ -129,7 +129,7 @@ test('CLI core roundtrip against mock GitHub Contents API', async () => {
     assert.ok(note.id);
 
     const { project: loaded, docs } = await getContext(store, 'workdesk');
-    assert.equal(loaded.name, 'WorkDesk');
+    assert.equal(loaded.name, 'Hubdesk');
     const readme = docs.find((d) => d.kind === 'readme');
     assert.match(readme.content, /本地优先/);
     assert.equal(readme.source, 'claude-code');

@@ -104,7 +104,7 @@ function JsonTool() {
             type="button"
             className={btnCls}
             onClick={() => {
-              setInput(JSON.stringify({ name: 'WorkDesk', version: 1, tags: ['todo', 'notes'], ok: true }, null, 2));
+              setInput(JSON.stringify({ name: 'Hubdesk', version: 1, tags: ['todo', 'notes'], ok: true }, null, 2));
               setOutput('');
               setError('');
             }}

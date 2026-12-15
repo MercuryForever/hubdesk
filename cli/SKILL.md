@@ -1,11 +1,11 @@
 ---
 name: workdesk-memory
-description: 读写 WorkDesk 工作台中的项目记忆（概览、计划、进度、进展、资料）。当需要了解某个项目的当前状态、继续已有项目工作，或把项目文档/进度上传到 WorkDesk 时使用。
+description: 读写 Hubdesk 工作台中的项目记忆（概览、计划、进度、进展、资料）。当需要了解某个项目的当前状态、继续已有项目工作，或把项目文档/进度上传到 Hubdesk 时使用。
 ---
 
-# WorkDesk 项目记忆
+# Hubdesk 项目记忆
 
-WorkDesk 里的每个项目有一组 Markdown 文档：`readme`（概览）、`plan`（计划）、`status`（当前进度）、`log`（按时间追加的进展）、`note`（其他资料）。CLI 与 MCP 共用同一份 GitHub 私有数据仓库。
+Hubdesk 里的每个项目有一组 Markdown 文档：`readme`（概览）、`plan`（计划）、`status`（当前进度）、`log`（按时间追加的进展）、`note`（其他资料）。CLI 与 MCP 共用同一份 GitHub 私有数据仓库。
 
 ## 准备工作
 

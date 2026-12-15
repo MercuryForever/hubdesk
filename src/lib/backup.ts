@@ -207,7 +207,7 @@ export function parseBackup(content: string): { snapshot: DataSnapshot; exported
     throw new Error('备份文件不是有效的 JSON');
   }
   if (!isRecord(parsed)) throw new Error('备份文件格式无效');
-  if (parsed.app !== BACKUP_APP) throw new Error('不是 WorkDesk 导出的备份文件');
+  if (parsed.app !== BACKUP_APP) throw new Error('不是 Hubdesk 导出的备份文件');
   if (parsed.version !== BACKUP_VERSION) {
     throw new Error(`不支持的备份版本：${String(parsed.version)}`);
   }

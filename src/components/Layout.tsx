@@ -111,7 +111,7 @@ export default function Layout() {
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white shadow-sm">
             W
           </div>
-          <span className="text-sm font-semibold">WorkDesk</span>
+          <span className="text-sm font-semibold">Hubdesk</span>
         </div>
         <div className="flex items-center gap-1">
           <MobileSyncButton />
@@ -140,7 +140,7 @@ export default function Layout() {
             W
           </div>
           <div className="hidden min-w-0 md:block">
-            <div className="text-sm leading-tight font-semibold">WorkDesk</div>
+            <div className="text-sm leading-tight font-semibold">Hubdesk</div>
             <div className="truncate text-[11px] text-zinc-500">个人工作台</div>
           </div>
         </div>

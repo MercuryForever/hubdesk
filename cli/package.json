@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "WorkDesk CLI and MCP server for project memory",
+  "description": "Hubdesk CLI and MCP server for project memory",
   "bin": {
     "workdesk": "./workdesk.mjs",
     "workdesk-mcp": "./mcp.mjs"

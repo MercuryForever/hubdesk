@@ -22,7 +22,7 @@ import {
 const VERSION = '0.1.0';
 const BOOLEAN_FLAGS = new Set(['json', 'help', 'version']);
 
-const HELP = `WorkDesk CLI ${VERSION} — 让 agent 读写工作台里的项目记忆
+const HELP = `Hubdesk CLI ${VERSION} — 让 agent 读写工作台里的项目记忆
 
 用法：
   workdesk config show

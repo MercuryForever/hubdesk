@@ -1,7 +1,7 @@
 {
-  "name": "WorkDesk · 个人工作台",
-  "short_name": "WorkDesk",
-  "description": "本地优先的个人工作台：待办、笔记、书签、日历、工具箱、素材库与多设备同步",
+  "name": "Hubdesk · 个人工作中枢",
+  "short_name": "Hubdesk",
+  "description": "本地优先的个人工作中枢：跨设备互通的个人工作台，待办、笔记、书签、日历、工具箱、素材库与多设备同步",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",

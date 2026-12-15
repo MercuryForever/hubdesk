@@ -74,7 +74,7 @@ export default function ProjectFormModal({ open, project, onClose, onSaved }: Pr
               setName(value);
               if (!slugTouched) setSlug(slugifyProject(value));
             }}
-            placeholder="例如：WorkDesk"
+            placeholder="例如：Hubdesk"
             className={inputCls}
             autoFocus
           />
