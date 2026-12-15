@@ -195,7 +195,7 @@ export default function SettingsPage() {
       if (mode === 'merge') await importBackupMerge(pendingImport.snapshot);
       else await importBackupReplace(pendingImport.snapshot);
       const s = pendingImport.snapshot;
-      const counts = `待办 ${s.todos.length} · 笔记 ${s.notes.length} · 书签 ${s.bookmarks.length} · 日程 ${s.events.length} · 素材 ${s.assets.length}`;
+      const counts = `待办 ${s.todos.length} · 项目 ${s.projects.length} · 项目资料 ${s.projectDocs.length} · 笔记 ${s.notes.length} · 书签 ${s.bookmarks.length} · 日程 ${s.events.length} · 素材 ${s.assets.length}`;
       setPendingImport(null);
       setConfirmReplace(false);
       setBackupMsg({
@@ -398,7 +398,7 @@ export default function SettingsPage() {
             <h2 className="text-sm font-semibold">数据备份</h2>
           </div>
           <p className="mb-4 text-xs leading-relaxed text-zinc-500">
-            将全部本地数据（待办、笔记、书签、日程、素材及删除记录）导出为单个 JSON 文件，不包含同步令牌与界面偏好；导入时可选择与现有数据合并，或完全覆盖还原。
+            将全部本地数据（待办、项目与项目资料、笔记、书签、日程、素材及删除记录）导出为单个 JSON 文件，不包含同步令牌与界面偏好；导入时可选择与现有数据合并，或完全覆盖还原。
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={() => void handleExportBackup()} className={primaryBtnCls}>
@@ -424,7 +424,8 @@ export default function SettingsPage() {
             <div className="mt-4 rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-xs dark:border-zinc-800 dark:bg-zinc-900/60">
               <div className="truncate font-medium text-zinc-700 dark:text-zinc-200">{pendingImport.fileName}</div>
               <div className="mt-1 text-zinc-500">
-                导出时间：{formatExportedAt(pendingImport.exportedAt)} · 待办 {pendingImport.snapshot.todos.length} · 笔记{' '}
+                导出时间：{formatExportedAt(pendingImport.exportedAt)} · 待办 {pendingImport.snapshot.todos.length} · 项目{' '}
+                {pendingImport.snapshot.projects.length} · 项目资料 {pendingImport.snapshot.projectDocs.length} · 笔记{' '}
                 {pendingImport.snapshot.notes.length} · 书签 {pendingImport.snapshot.bookmarks.length} · 日程{' '}
                 {pendingImport.snapshot.events.length} · 素材 {pendingImport.snapshot.assets.length}
               </div>
@@ -525,9 +526,10 @@ export default function SettingsPage() {
             <li>把仓库名和令牌填入上方并测试连接；其他设备用同一仓库与令牌配置后即可自动同步。</li>
           </ol>
           <p className="mt-3 border-t border-zinc-200 pt-3 text-xs dark:border-zinc-800">
-            数据存放在私有仓库的 <code className="font-mono">data/</code> 目录（todos / notes / bookmarks / events / assets /
-            tombstones 六个 JSON 文件），通过 GitHub Git Data API 批量提交，按条目 updatedAt 合并，删除用 tombstone
-            记录并在设备间传播。
+            数据存放在私有仓库的 <code className="font-mono">data/</code> 目录（todos / projects / projectDocs / notes /
+            bookmarks / events / assets / tombstones 八个 JSON 文件），通过 GitHub Git Data API 批量提交，按条目
+            updatedAt 合并，删除用 tombstone 记录并在设备间传播。项目记忆也可以通过仓库内的 CLI 读写（见{' '}
+            <code className="font-mono">cli/README.md</code>）。
             令牌仅保存在当前浏览器的 localStorage，不会写入代码或同步仓库；建议定期在 GitHub 轮换。
           </p>
         </section>

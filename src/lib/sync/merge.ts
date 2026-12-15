@@ -1,17 +1,9 @@
 import { tombstoneKey } from '../db';
 import type { SyncCollection, Tombstone } from '../types';
 import { emptySnapshot, SyncError, type DataSnapshot } from './adapter';
+import { ALL_DATA_PATHS, DATA_COLLECTIONS, DATA_FILES } from './collections';
 
-export const DATA_FILES = {
-  todos: 'data/todos.json',
-  notes: 'data/notes.json',
-  bookmarks: 'data/bookmarks.json',
-  events: 'data/events.json',
-  assets: 'data/assets.json',
-  tombstones: 'data/tombstones.json',
-} as const;
-
-export const ALL_DATA_PATHS = Object.values(DATA_FILES);
+export { ALL_DATA_PATHS, DATA_FILES };
 
 interface SyncableItem {
   id: string;
@@ -66,14 +58,8 @@ function mergeItems<T extends SyncableItem>(
 }
 
 function snapshotEquals(a: DataSnapshot, b: DataSnapshot): boolean {
-  return (
-    stableStringify(a.todos) === stableStringify(b.todos) &&
-    stableStringify(a.notes) === stableStringify(b.notes) &&
-    stableStringify(a.bookmarks) === stableStringify(b.bookmarks) &&
-    stableStringify(a.events) === stableStringify(b.events) &&
-    stableStringify(a.assets) === stableStringify(b.assets) &&
-    stableStringify(a.tombstones) === stableStringify(b.tombstones)
-  );
+  if (stableStringify(a.tombstones) !== stableStringify(b.tombstones)) return false;
+  return DATA_COLLECTIONS.every((collection) => stableStringify(a[collection]) === stableStringify(b[collection]));
 }
 
 export interface MergeResult {
@@ -84,14 +70,16 @@ export interface MergeResult {
 export function mergeSnapshot(local: DataSnapshot, remote: DataSnapshot): MergeResult {
   const tombstones = mergeTombstones(local.tombstones, remote.tombstones);
   const tombstoneMap = new Map(tombstones.map((t) => [t.key, t]));
-  const merged: DataSnapshot = {
-    todos: mergeItems(local.todos, remote.todos, 'todos', tombstoneMap),
-    notes: mergeItems(local.notes, remote.notes, 'notes', tombstoneMap),
-    bookmarks: mergeItems(local.bookmarks, remote.bookmarks, 'bookmarks', tombstoneMap),
-    events: mergeItems(local.events, remote.events, 'events', tombstoneMap),
-    assets: mergeItems(local.assets, remote.assets, 'assets', tombstoneMap),
-    tombstones,
-  };
+  const merged = { tombstones } as DataSnapshot;
+  for (const collection of DATA_COLLECTIONS) {
+    const items = mergeItems(
+      local[collection] as SyncableItem[],
+      remote[collection] as SyncableItem[],
+      collection,
+      tombstoneMap,
+    );
+    (merged as unknown as Record<SyncCollection, SyncableItem[]>)[collection] = items;
+  }
   return { merged, needsPush: !snapshotEquals(merged, remote) };
 }
 
@@ -101,14 +89,12 @@ function sortById<T extends { id: string }>(items: T[]): T[] {
 
 export function serializeSnapshot(snapshot: DataSnapshot): Record<string, string> {
   const file = (items: unknown[]) => `${JSON.stringify({ version: 1, items }, null, 2)}\n`;
-  return {
-    [DATA_FILES.todos]: file(sortById(snapshot.todos)),
-    [DATA_FILES.notes]: file(sortById(snapshot.notes)),
-    [DATA_FILES.bookmarks]: file(sortById(snapshot.bookmarks)),
-    [DATA_FILES.events]: file(sortById(snapshot.events)),
-    [DATA_FILES.assets]: file(sortById(snapshot.assets)),
-    [DATA_FILES.tombstones]: file([...snapshot.tombstones].sort((a, b) => a.key.localeCompare(b.key))),
-  };
+  const result: Record<string, string> = {};
+  for (const collection of DATA_COLLECTIONS) {
+    result[DATA_FILES[collection]] = file(sortById(snapshot[collection] as { id: string }[]));
+  }
+  result[DATA_FILES.tombstones] = file([...snapshot.tombstones].sort((a, b) => a.key.localeCompare(b.key)));
+  return result;
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -140,15 +126,8 @@ function assertItems(
 }
 
 export function deserializeSnapshot(files: Record<string, string | null>): DataSnapshot {
-  const rawTodos = readItems<unknown>(files, DATA_FILES.todos);
-  const rawNotes = readItems<unknown>(files, DATA_FILES.notes);
-  const rawBookmarks = readItems<unknown>(files, DATA_FILES.bookmarks);
-  const rawEvents = readItems<unknown>(files, DATA_FILES.events);
-  const rawAssets = readItems<unknown>(files, DATA_FILES.assets);
-  const rawTombstones = readItems<unknown>(files, DATA_FILES.tombstones);
-
   const isItem = (v: Record<string, unknown>) => typeof v.id === 'string' && typeof v.updatedAt === 'number';
-  const collections = new Set(['todos', 'notes', 'bookmarks', 'events', 'assets']);
+  const collections = new Set<string>(DATA_COLLECTIONS);
   const isTombstone = (v: Record<string, unknown>) =>
     typeof v.key === 'string' &&
     typeof v.id === 'string' &&
@@ -156,40 +135,22 @@ export function deserializeSnapshot(files: Record<string, string | null>): DataS
     typeof v.collection === 'string' &&
     collections.has(v.collection);
 
-  assertItems(rawTodos, DATA_FILES.todos, isItem);
-  assertItems(rawNotes, DATA_FILES.notes, isItem);
-  assertItems(rawBookmarks, DATA_FILES.bookmarks, isItem);
-  assertItems(rawEvents, DATA_FILES.events, isItem);
-  assertItems(rawAssets, DATA_FILES.assets, isItem);
-  assertItems(rawTombstones, DATA_FILES.tombstones, isTombstone);
+  const snapshot = {} as DataSnapshot;
+  for (const collection of DATA_COLLECTIONS) {
+    const items = readItems<unknown>(files, DATA_FILES[collection]);
+    assertItems(items, DATA_FILES[collection], isItem);
+    (snapshot as unknown as Record<SyncCollection, unknown[]>)[collection] = sortById(items as SyncableItem[]);
+  }
 
-  const snapshot = {
-    todos: rawTodos as DataSnapshot['todos'],
-    notes: rawNotes as DataSnapshot['notes'],
-    bookmarks: rawBookmarks as DataSnapshot['bookmarks'],
-    events: rawEvents as DataSnapshot['events'],
-    assets: rawAssets as DataSnapshot['assets'],
-    tombstones: rawTombstones as DataSnapshot['tombstones'],
-  };
-  return {
-    todos: sortById(snapshot.todos),
-    notes: sortById(snapshot.notes),
-    bookmarks: sortById(snapshot.bookmarks),
-    events: sortById(snapshot.events),
-    assets: sortById(snapshot.assets),
-    tombstones: [...snapshot.tombstones].sort((a, b) => a.key.localeCompare(b.key)),
-  };
+  const rawTombstones = readItems<unknown>(files, DATA_FILES.tombstones);
+  assertItems(rawTombstones, DATA_FILES.tombstones, isTombstone);
+  snapshot.tombstones = [...(rawTombstones as Tombstone[])].sort((a, b) => a.key.localeCompare(b.key));
+  return snapshot;
 }
 
 export function isEmptySnapshot(snapshot: DataSnapshot): boolean {
-  return (
-    snapshot.todos.length === 0 &&
-    snapshot.notes.length === 0 &&
-    snapshot.bookmarks.length === 0 &&
-    snapshot.events.length === 0 &&
-    snapshot.assets.length === 0 &&
-    snapshot.tombstones.length === 0
-  );
+  if (snapshot.tombstones.length > 0) return false;
+  return DATA_COLLECTIONS.every((collection) => snapshot[collection].length === 0);
 }
 
 export function emptyRemoteFiles(): Record<string, string | null> {

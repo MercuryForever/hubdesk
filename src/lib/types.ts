@@ -59,7 +59,32 @@ export interface Asset {
   updatedAt: number;
 }
 
-export type SyncCollection = 'todos' | 'notes' | 'bookmarks' | 'events' | 'assets';
+export type ProjectDocKind = 'readme' | 'plan' | 'status' | 'note' | 'log';
+
+export interface Project {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  repoUrl: string;
+  tags: string[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface ProjectDoc {
+  id: string;
+  projectId: string;
+  kind: ProjectDocKind;
+  title: string;
+  content: string;
+  source: string;
+  tags: string[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type SyncCollection = 'todos' | 'notes' | 'bookmarks' | 'events' | 'assets' | 'projects' | 'projectDocs';
 
 export interface Tombstone {
   key: string;

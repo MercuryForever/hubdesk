@@ -5,11 +5,14 @@ import type {
   CalendarEvent,
   EventColor,
   Note,
-  SyncCollection,
+  Project,
+  ProjectDoc,
+  ProjectDocKind,
   Todo,
   Tombstone,
 } from './types';
 import type { DataSnapshot } from './sync/adapter';
+import { DATA_COLLECTIONS } from './sync/collections';
 import { applySnapshotToLocal, loadLocalSnapshot } from './sync/engine';
 import { notifyLocalChange } from './sync/events';
 import { mergeSnapshot } from './sync/merge';
@@ -56,7 +59,8 @@ function isStringArray(v: unknown): v is string[] {
 const PRIORITIES = new Set(['none', 'low', 'medium', 'high']);
 const EVENT_COLORS = new Set<EventColor>(['indigo', 'emerald', 'amber', 'rose', 'sky', 'violet']);
 const ASSET_TYPES = new Set(['snippet', 'prompt', 'template', 'command', 'other']);
-const COLLECTIONS = new Set<SyncCollection>(['todos', 'notes', 'bookmarks', 'events', 'assets']);
+const PROJECT_DOC_KINDS = new Set<ProjectDocKind>(['readme', 'plan', 'status', 'note', 'log']);
+const COLLECTIONS = new Set<string>(DATA_COLLECTIONS);
 
 function isTodo(v: unknown): v is Todo {
   if (!isRecord(v)) return false;
@@ -131,12 +135,42 @@ function isAsset(v: unknown): v is Asset {
   );
 }
 
+function isProject(v: unknown): v is Project {
+  if (!isRecord(v)) return false;
+  return (
+    isNonEmptyString(v.id) &&
+    isNonEmptyString(v.slug) &&
+    isString(v.name) &&
+    isString(v.description) &&
+    isString(v.repoUrl) &&
+    isStringArray(v.tags) &&
+    isFiniteNumber(v.createdAt) &&
+    isFiniteNumber(v.updatedAt)
+  );
+}
+
+function isProjectDoc(v: unknown): v is ProjectDoc {
+  if (!isRecord(v)) return false;
+  return (
+    isNonEmptyString(v.id) &&
+    isNonEmptyString(v.projectId) &&
+    typeof v.kind === 'string' &&
+    PROJECT_DOC_KINDS.has(v.kind as ProjectDocKind) &&
+    isString(v.title) &&
+    isString(v.content) &&
+    isString(v.source) &&
+    isStringArray(v.tags) &&
+    isFiniteNumber(v.createdAt) &&
+    isFiniteNumber(v.updatedAt)
+  );
+}
+
 function isTombstone(v: unknown): v is Tombstone {
   if (!isRecord(v)) return false;
   return (
     isNonEmptyString(v.key) &&
     typeof v.collection === 'string' &&
-    COLLECTIONS.has(v.collection as SyncCollection) &&
+    COLLECTIONS.has(v.collection) &&
     isNonEmptyString(v.id) &&
     isFiniteNumber(v.deletedAt)
   );
@@ -186,6 +220,8 @@ export function parseBackup(content: string): { snapshot: DataSnapshot; exported
     bookmarks: readItems(data, 'bookmarks', '书签', isBookmark, (i) => i.id),
     events: readItems(data, 'events', '日程', isEvent, (i) => i.id, true),
     assets: readItems(data, 'assets', '素材', isAsset, (i) => i.id, true),
+    projects: readItems(data, 'projects', '项目', isProject, (i) => i.id, true),
+    projectDocs: readItems(data, 'projectDocs', '项目资料', isProjectDoc, (i) => i.id, true),
     tombstones: readItems(data, 'tombstones', '删除记录', isTombstone, (i) => i.key, true),
   };
   return {
@@ -234,19 +270,23 @@ export async function importBackupMerge(incoming: DataSnapshot): Promise<void> {
 export async function importBackupReplace(incoming: DataSnapshot): Promise<void> {
   await db.transaction(
     'rw',
-    [db.todos, db.notes, db.bookmarks, db.events, db.assets, db.tombstones],
+    [db.todos, db.notes, db.bookmarks, db.events, db.assets, db.projects, db.projectDocs, db.tombstones],
     async () => {
       await db.todos.clear();
       await db.notes.clear();
       await db.bookmarks.clear();
       await db.events.clear();
       await db.assets.clear();
+      await db.projects.clear();
+      await db.projectDocs.clear();
       await db.tombstones.clear();
       if (incoming.todos.length > 0) await db.todos.bulkPut(incoming.todos);
       if (incoming.notes.length > 0) await db.notes.bulkPut(incoming.notes);
       if (incoming.bookmarks.length > 0) await db.bookmarks.bulkPut(incoming.bookmarks);
       if (incoming.events.length > 0) await db.events.bulkPut(incoming.events);
       if (incoming.assets.length > 0) await db.assets.bulkPut(incoming.assets);
+      if (incoming.projects.length > 0) await db.projects.bulkPut(incoming.projects);
+      if (incoming.projectDocs.length > 0) await db.projectDocs.bulkPut(incoming.projectDocs);
       if (incoming.tombstones.length > 0) await db.tombstones.bulkPut(incoming.tombstones);
     },
   );

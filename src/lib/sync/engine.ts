@@ -16,15 +16,17 @@ interface ItemOps<T> {
 }
 
 export async function loadLocalSnapshot(): Promise<DataSnapshot> {
-  const [todos, notes, bookmarks, events, assets, tombstones] = await Promise.all([
+  const [todos, notes, bookmarks, events, assets, projects, projectDocs, tombstones] = await Promise.all([
     db.todos.toArray(),
     db.notes.toArray(),
     db.bookmarks.toArray(),
     db.events.toArray(),
     db.assets.toArray(),
+    db.projects.toArray(),
+    db.projectDocs.toArray(),
     db.tombstones.toArray(),
   ]);
-  return { todos, notes, bookmarks, events, assets, tombstones };
+  return { todos, notes, bookmarks, events, assets, projects, projectDocs, tombstones };
 }
 
 async function applyItems<T extends SyncableItem>(
@@ -74,7 +76,7 @@ export async function applySnapshotToLocal(merged: DataSnapshot): Promise<void> 
   await suppressNotify(async () => {
     await db.transaction(
       'rw',
-      [db.todos, db.notes, db.bookmarks, db.events, db.assets, db.tombstones],
+      [db.todos, db.notes, db.bookmarks, db.events, db.assets, db.projects, db.projectDocs, db.tombstones],
       async () => {
       const tombstoneMap = new Map(merged.tombstones.map((t) => [t.key, t]));
       await applyItems(
@@ -147,6 +149,34 @@ export async function applySnapshotToLocal(merged: DataSnapshot): Promise<void> 
         tombstoneMap,
         'assets',
       );
+      await applyItems(
+        {
+          getAll: () => db.projects.toArray(),
+          putMany: async (items) => {
+            await db.projects.bulkPut(items);
+          },
+          remove: async (id) => {
+            await db.projects.delete(id);
+          },
+        },
+        merged.projects,
+        tombstoneMap,
+        'projects',
+      );
+      await applyItems(
+        {
+          getAll: () => db.projectDocs.toArray(),
+          putMany: async (items) => {
+            await db.projectDocs.bulkPut(items);
+          },
+          remove: async (id) => {
+            await db.projectDocs.delete(id);
+          },
+        },
+        merged.projectDocs,
+        tombstoneMap,
+        'projectDocs',
+      );
       await applyTombstones(merged.tombstones);
     });
   });
@@ -168,6 +198,8 @@ export async function syncWithAdapter(adapter: SyncAdapter, maxAttempts = 3): Pr
         merged.bookmarks.length +
         merged.events.length +
         merged.assets.length +
+        merged.projects.length +
+        merged.projectDocs.length +
         merged.tombstones.length >
       0;
 

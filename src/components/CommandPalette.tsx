@@ -6,6 +6,8 @@ import {
   CalendarPlus,
   FilePlus2,
   FileText,
+  FolderKanban,
+  FolderPlus,
   Keyboard,
   Library,
   ListPlus,
@@ -22,6 +24,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { db } from '../lib/db';
+import { DOC_KIND_META } from '../lib/projects';
 import { copyText } from '../lib/utils';
 import { useSyncStore } from '../store/sync';
 import { useUI } from '../store/ui';
@@ -43,6 +46,8 @@ export default function CommandPalette() {
   const [search, setSearch] = useState('');
 
   const todos = useLiveQuery(() => db.todos.toArray(), [], []);
+  const projects = useLiveQuery(() => db.projects.orderBy('updatedAt').reverse().toArray(), [], []);
+  const projectDocs = useLiveQuery(() => db.projectDocs.orderBy('updatedAt').reverse().toArray(), [], []);
   const notes = useLiveQuery(() => db.notes.orderBy('updatedAt').reverse().toArray(), [], []);
   const bookmarks = useLiveQuery(() => db.bookmarks.toArray(), [], []);
   const events = useLiveQuery(() => db.events.toArray(), [], []);
@@ -64,6 +69,7 @@ export default function CommandPalette() {
   const commands = useMemo(
     () => [
       { id: 'nav-todos', label: '前往：待办', icon: ListTodo, run: () => navigate('/todos') },
+      { id: 'nav-projects', label: '前往：项目', icon: FolderKanban, run: () => navigate('/projects') },
       { id: 'nav-notes', label: '前往：笔记', icon: FileText, run: () => navigate('/notes') },
       { id: 'nav-bookmarks', label: '前往：书签导航', icon: Bookmark, run: () => navigate('/bookmarks') },
       { id: 'nav-calendar', label: '前往：日历', icon: CalendarDays, run: () => navigate('/calendar') },
@@ -72,6 +78,7 @@ export default function CommandPalette() {
       { id: 'nav-settings', label: '前往：设置', icon: Settings, run: () => navigate('/settings') },
       { id: 'quick-capture', label: '快速记录（待办 / 笔记 / 书签 / 日程）', icon: SquarePen, run: () => setQuickCaptureOpen(true) },
       { id: 'new-todo', label: '新建待办', icon: ListPlus, run: () => navigate(`/todos?new=${Date.now()}`) },
+      { id: 'new-project', label: '新建项目', icon: FolderPlus, run: () => navigate(`/projects?new=${Date.now()}`) },
       { id: 'new-note', label: '新建笔记', icon: FilePlus2, run: () => navigate(`/notes?new=${Date.now()}`) },
       { id: 'new-bookmark', label: '新建书签', icon: Plus, run: () => navigate(`/bookmarks?new=${Date.now()}`) },
       { id: 'new-event', label: '新建日程', icon: CalendarPlus, run: () => navigate(`/calendar?new=${Date.now()}`) },
@@ -107,6 +114,23 @@ export default function CommandPalette() {
 
   const q = search.trim().toLowerCase();
   const filteredCommands = q ? commands.filter((c) => c.label.toLowerCase().includes(q)) : commands;
+  const projectById = new Map(projects.map((p) => [p.id, p]));
+  const matchProjects = q
+    ? projects
+        .filter((p) => `${p.name} ${p.slug} ${p.description} ${p.tags.join(' ')}`.toLowerCase().includes(q))
+        .slice(0, 5)
+    : projects.slice(0, 5);
+  const matchProjectDocs = q
+    ? projectDocs
+        .filter((d) => {
+          const project = projectById.get(d.projectId);
+          if (!project) return false;
+          return `${project.name} ${project.slug} ${DOC_KIND_META[d.kind].label} ${d.title} ${d.content} ${d.tags.join(' ')}`
+            .toLowerCase()
+            .includes(q);
+        })
+        .slice(0, 5)
+    : [];
   const matchTodos = q ? todos.filter((t) => !t.done && t.title.toLowerCase().includes(q)).slice(0, 5) : [];
   const matchNotes = q
     ? notes.filter((n) => `${n.title} ${n.content}`.toLowerCase().includes(q)).slice(0, 5)
@@ -161,6 +185,48 @@ export default function CommandPalette() {
                     {c.label}
                   </Command.Item>
                 ))}
+              </Command.Group>
+            )}
+
+            {matchProjects.length > 0 && (
+              <Command.Group heading={q ? '项目' : '最近项目'}>
+                {matchProjects.map((p) => (
+                  <Command.Item
+                    key={p.id}
+                    value={`project-${p.id}`}
+                    onSelect={() => run(() => navigate(`/projects/${encodeURIComponent(p.id)}`))}
+                    className={itemCls}
+                  >
+                    <FolderKanban size={15} className="shrink-0 text-zinc-500" />
+                    <span className="truncate">{p.name}</span>
+                    <span className="ml-auto shrink-0 font-mono text-[11px] text-zinc-400">{p.slug}</span>
+                  </Command.Item>
+                ))}
+              </Command.Group>
+            )}
+
+            {matchProjectDocs.length > 0 && (
+              <Command.Group heading="项目资料">
+                {matchProjectDocs.map((d) => {
+                  const project = projectById.get(d.projectId);
+                  const tab = d.kind === 'readme' ? '' : `?tab=${d.kind === 'note' ? 'note' : d.kind}`;
+                  return (
+                    <Command.Item
+                      key={d.id}
+                      value={`project-doc-${d.id}`}
+                      onSelect={() =>
+                        run(() => navigate(`/projects/${encodeURIComponent(d.projectId)}${tab}`))
+                      }
+                      className={itemCls}
+                    >
+                      <FileText size={15} className="shrink-0 text-zinc-500" />
+                      <span className="truncate">
+                        {project?.name ?? '项目'} · {DOC_KIND_META[d.kind].label}
+                        {d.title && d.kind !== 'readme' && d.kind !== 'plan' && d.kind !== 'status' ? ` · ${d.title}` : ''}
+                      </span>
+                    </Command.Item>
+                  );
+                })}
               </Command.Group>
             )}
 

@@ -7,15 +7,17 @@
 ## 功能
 
 - **待办**：快速录入，支持 `@项目`、`!high / !medium / !low` 优先级、`今天 / 明天 / 后天 / 周X / YYYY-MM-DD` 日期解析；按项目与完成状态管理。
+- **项目**：为每个项目维护共享记忆——概览（readme）、计划（plan）、当前进度（status）、按时间追加的进展（log）与资料（note）；支持搜索、标签、Markdown 编辑/预览、Vim 键位，以及一键复制供 agent 读取的精简上下文。
+- **Agent 接入（CLI / MCP）**：独立的 `cli/` 目录提供零依赖命令行与 stdio MCP server，不同 agent 可以“一句话”把 README/计划/进度/资料上传到工作台，或查询工作台资料继续推进项目；与网页端共用同一数据仓库的 `projects.json` 与 `projectDocs.json`，详见 [`cli/README.md`](./cli/README.md)。
 - **快速记录**：全局快速记录弹窗（`Ctrl/⌘ + Shift + K`、移动端顶部按钮或命令面板），支持待办（可多行批量）、笔记（首行标题 + `#标签`）、书签（自动识别链接与 `@分类`）、日程（自然语言日期与时间，如 `明天 14:30`），带实时解析预览。
 - **笔记**：Markdown 编辑与预览（CodeMirror 6 + marked + DOMPurify），标签与搜索，支持 Vim 键位。
 - **书签导航**：收藏常用网站，按分类管理。
 - **日历**：月历视图、日程增删改（颜色 / 时间段 / 描述），并联动展示当日到期待办。
 - **工具箱**：9 个本地开发工具——JSON 格式化、Base64、URL 编解码、时间戳转换、JWT 解码、正则测试、哈希（SHA-1/256/512）、UUID / 密码生成、命名风格转换。
 - **素材库**：管理代码片段、Prompt、模板与常用命令；支持标签、类型筛选、收藏、搜索、一键复制，以及多选本地文本/代码文件批量导入（自动识别语言并过滤二进制与超大文件）。
-- **数据备份**：设置页可将全部本地数据（含删除记录，不含同步令牌与界面偏好）导出为单个 JSON 文件；导入支持按 `id + updatedAt`「合并导入」或确认后「覆盖还原」。
+- **数据备份**：设置页可将全部本地数据（含项目、项目资料与删除记录，不含同步令牌与界面偏好）导出为单个 JSON 文件；导入支持按 `id + updatedAt`「合并导入」或确认后「覆盖还原」，兼容旧版备份。
 - **PWA 离线**：提供 Web App Manifest、应用图标与 Service Worker；应用外壳预缓存，断网或安装为独立应用时仍可打开并使用本地数据，联网后自动继续同步。
-- **效率体验**：命令面板（`Ctrl/⌘ + K`）全局搜索与快捷操作、`G + 字母` 序列快捷键、深浅色主题、响应式侧栏。
+- **效率体验**：命令面板（`Ctrl/⌘ + K`）全局搜索项目、项目资料与快捷操作、`G + 字母` 序列快捷键、深浅色主题、响应式侧栏；移动端底部保留待办 / 项目 / 笔记 / 日历四个主入口，其余功能收进“更多”。
 
 ## 技术栈
 
@@ -26,6 +28,7 @@
 - **命令面板**：cmdk
 - **Markdown**：marked + DOMPurify
 - **图标**：lucide-react
+- **Agent 接入**：零依赖 Node.js ESM CLI + stdio MCP server（`cli/`）
 - **部署**：GitHub Actions + GitHub Pages
 
 ## 本地开发
@@ -50,7 +53,7 @@ npm run preview    # 预览生产构建
 安全与机制说明：
 
 - 令牌仅保存在当前浏览器的 `localStorage`，不会写入代码、构建产物或同步仓库；可随时在设置页清除。
-- 数据存放在数据仓库的 `data/` 目录，共 6 个 JSON 文件：`todos.json`、`notes.json`、`bookmarks.json`、`events.json`、`assets.json`、`tombstones.json`。
+- 数据存放在数据仓库的 `data/` 目录，共 8 个 JSON 文件：`todos.json`、`projects.json`、`projectDocs.json`、`notes.json`、`bookmarks.json`、`events.json`、`assets.json`、`tombstones.json`。项目与项目资料也可由 `cli/` 直接读写同一数据仓库，网页端下次同步自动合并。
 - 推送通过 GitHub Git Data API 批量提交（blob → tree → commit → ref）；空仓库首次同步会自动通过 Contents API 初始化首个提交。
 - 合并按条目 `id` 与 `updatedAt` 取较新版本（同时间戳用稳定序列化结果决定），删除通过 tombstone 记录跨设备传播；远端分支更新导致冲突时自动重拉重试。
 - 修改后约 2.5 秒、每分钟、启动及切回页面时自动同步，也可在侧栏或设置页手动触发。
@@ -63,6 +66,7 @@ npm run preview    # 预览生产构建
 | `Ctrl/⌘ + K` | 打开 / 关闭命令面板 |
 | `Ctrl/⌘ + Shift + K` | 打开 / 关闭快速记录 |
 | `G` 然后 `T` | 前往待办 |
+| `G` 然后 `P` | 前往项目 |
 | `G` 然后 `N` | 前往笔记 |
 | `G` 然后 `B` | 前往书签导航 |
 | `G` 然后 `C` | 前往日历 |
@@ -76,18 +80,20 @@ npm run preview    # 预览生产构建
 
 ```text
 src/
-├── components/          # 布局、命令面板、快速记录、快捷键弹窗、Markdown 编辑器等
-├── pages/               # 待办 / 笔记 / 书签 / 日历 / 工具箱 / 素材库 / 设置
+├── components/          # 布局、命令面板、快速记录、快捷键弹窗、Markdown 编辑器与项目组件等
+├── pages/               # 待办 / 项目 / 项目详情 / 笔记 / 书签 / 日历 / 工具箱 / 素材库 / 设置
 ├── lib/
 │   ├── db.ts            # Dexie 数据库与删除（tombstone）helper
 │   ├── types.ts         # 数据模型
 │   ├── date.ts          # 日期工具
 │   ├── quickAdd.ts      # 待办 / 笔记 / 书签 / 日程快速输入解析
+│   ├── projects.ts      # 项目与项目文档的增删改、上下文生成
 │   ├── backup.ts        # 备份导出、校验与合并 / 覆盖导入
 │   ├── pwa.ts           # Service Worker 注册
-│   └── sync/            # 同步层：GitHub 适配器、合并、引擎、调度与配置
+│   └── sync/            # 同步层：集合注册表、GitHub 适配器、合并、引擎、调度与配置
 ├── store/               # Zustand 状态（UI 与同步状态）
 └── main.tsx / App.tsx   # 入口与路由（HashRouter）
+cli/                     # 零依赖 CLI + MCP server，供 agent 读写项目记忆（见 cli/README.md）
 public/                  # PWA 清单、Service Worker 与应用图标
 scripts/inline.mjs       # 构建后内联 JS/CSS 为单文件
 .github/workflows/deploy.yml  # 推送 main 自动构建并部署 GitHub Pages
@@ -104,3 +110,4 @@ scripts/inline.mjs       # 构建后内联 JS/CSS 为单文件
 - [x] M2 多设备同步：GitHub 数据仓库、合并与冲突处理
 - [x] M3 日历、工具箱、素材库
 - [x] M4 PWA 离线、快速记录增强、导入 / 导出备份
+- [x] M5 项目记忆模块与 Agent 接入（CLI / MCP / Skill）

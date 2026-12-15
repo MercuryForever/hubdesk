@@ -6,9 +6,11 @@ import {
   CloudOff,
   Command,
   FileText,
+  FolderKanban,
   Keyboard,
   Library,
   ListTodo,
+  MoreHorizontal,
   Moon,
   RefreshCw,
   Settings,
@@ -16,14 +18,16 @@ import {
   Sun,
   Wrench,
 } from 'lucide-react';
-import { useEffect } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import Modal from './Modal';
 import { cn, formatTime } from '../lib/utils';
 import { syncStatusLabel, useSyncStore } from '../store/sync';
 import { useUI } from '../store/ui';
 
 const navItems = [
   { to: '/todos', label: '待办', short: '待办', icon: ListTodo },
+  { to: '/projects', label: '项目', short: '项目', icon: FolderKanban },
   { to: '/notes', label: '笔记', short: '笔记', icon: FileText },
   { to: '/bookmarks', label: '书签导航', short: '书签', icon: Bookmark },
   { to: '/calendar', label: '日历', short: '日历', icon: Calendar },
@@ -31,6 +35,10 @@ const navItems = [
   { to: '/assets', label: '素材库', short: '素材', icon: Library },
   { to: '/settings', label: '设置', short: '设置', icon: Settings },
 ];
+
+const MOBILE_PRIMARY_PATHS = new Set(['/todos', '/projects', '/notes', '/calendar']);
+const mobilePrimaryItems = navItems.filter((item) => MOBILE_PRIMARY_PATHS.has(item.to));
+const mobileMoreItems = navItems.filter((item) => !MOBILE_PRIMARY_PATHS.has(item.to));
 
 const sideBtnCls =
   'flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100';
@@ -44,6 +52,8 @@ function isEditable(target: EventTarget | null): boolean {
 
 export default function Layout() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [moreOpen, setMoreOpen] = useState(false);
   const theme = useUI((s) => s.theme);
   const toggleTheme = useUI((s) => s.toggleTheme);
   const setPaletteOpen = useUI((s) => s.setPaletteOpen);
@@ -74,6 +84,7 @@ export default function Layout() {
       if (pendingG !== null && Date.now() - pendingG < 1200) {
         const map: Record<string, string> = {
           t: '/todos',
+          p: '/projects',
           n: '/notes',
           b: '/bookmarks',
           c: '/calendar',
@@ -134,7 +145,7 @@ export default function Layout() {
           </div>
         </div>
 
-        <nav className="mt-2 flex flex-1 flex-col gap-1 px-2 md:px-3">
+        <nav className="mt-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 md:px-3">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
@@ -192,7 +203,7 @@ export default function Layout() {
       </main>
 
       <nav className="flex shrink-0 items-stretch border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden dark:border-zinc-800 dark:bg-zinc-950">
-        {navItems.map((item) => (
+        {mobilePrimaryItems.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
@@ -210,7 +221,48 @@ export default function Layout() {
             <span className="max-w-full truncate">{item.short}</span>
           </NavLink>
         ))}
+        <button
+          type="button"
+          onClick={() => setMoreOpen(true)}
+          title="更多"
+          className={cn(
+            'flex min-w-0 flex-1 flex-col items-center gap-0.5 px-0.5 py-1.5 text-[10px] font-medium transition-colors',
+            mobileMoreItems.some((item) => location.pathname.startsWith(item.to))
+              ? 'text-indigo-600 dark:text-indigo-400'
+              : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200',
+          )}
+        >
+          <MoreHorizontal size={19} className="shrink-0" />
+          <span className="max-w-full truncate">更多</span>
+        </button>
       </nav>
+
+      <Modal open={moreOpen} onClose={() => setMoreOpen(false)} title="更多">
+        <div className="grid grid-cols-2 gap-2">
+          {mobileMoreItems.map((item) => {
+            const active = location.pathname.startsWith(item.to);
+            return (
+              <button
+                key={item.to}
+                type="button"
+                onClick={() => {
+                  setMoreOpen(false);
+                  navigate(item.to);
+                }}
+                className={cn(
+                  'flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors',
+                  active
+                    ? 'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-500/40 dark:bg-indigo-500/15 dark:text-indigo-300'
+                    : 'border-zinc-200 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800',
+                )}
+              >
+                <item.icon size={17} className="shrink-0" />
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      </Modal>
     </div>
   );
 }

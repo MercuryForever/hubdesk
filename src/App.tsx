@@ -11,6 +11,8 @@ import SettingsPage from './pages/Settings';
 import TodosPage from './pages/Todos';
 import AssetsPage from './pages/Assets';
 import CalendarPage from './pages/Calendar';
+import ProjectDetailPage from './pages/ProjectDetail';
+import ProjectsPage from './pages/Projects';
 import ToolboxPage from './pages/Toolbox';
 import { useUI } from './store/ui';
 
@@ -30,6 +32,8 @@ export default function App() {
         <Route element={<Layout />}>
           <Route index element={<Navigate to="/todos" replace />} />
           <Route path="todos" element={<TodosPage />} />
+          <Route path="projects" element={<ProjectsPage />} />
+          <Route path="projects/:id" element={<ProjectDetailPage />} />
           <Route path="notes" element={<NotesPage />} />
           <Route path="bookmarks" element={<BookmarksPage />} />
           <Route path="calendar" element={<CalendarPage />} />

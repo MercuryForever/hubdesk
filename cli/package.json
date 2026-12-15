@@ -1,0 +1,14 @@
+{
+  "name": "workdesk-cli",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "WorkDesk CLI and MCP server for project memory",
+  "bin": {
+    "workdesk": "./workdesk.mjs",
+    "workdesk-mcp": "./mcp.mjs"
+  },
+  "scripts": {
+    "test": "node --test workdesk.test.mjs"
+  }
+}

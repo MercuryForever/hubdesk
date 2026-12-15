@@ -2,12 +2,11 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, FileText, Hash, Plus, Search, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import MarkdownEditor from '../components/MarkdownEditor';
+import { MarkdownModeSwitch, VimToggle, type MarkdownMode } from '../components/MarkdownView';
+import MarkdownView from '../components/MarkdownView';
 import { db, deleteNote, uid } from '../lib/db';
-import { renderMarkdown } from '../lib/markdown';
 import type { Note } from '../lib/types';
 import { cn, formatTime } from '../lib/utils';
-import { useUI } from '../store/ui';
 
 export default function NotesPage() {
   const notes = useLiveQuery(() => db.notes.orderBy('updatedAt').reverse().toArray(), []);
@@ -138,10 +137,7 @@ function NoteEditor({ note }: { note: Note }) {
   const [title, setTitle] = useState(note.title);
   const [tagsInput, setTagsInput] = useState(note.tags.join(', '));
   const [content, setContent] = useState(note.content);
-  const [mode, setMode] = useState<'edit' | 'split' | 'preview'>('edit');
-  const dark = useUI((s) => s.theme) === 'dark';
-  const vimMode = useUI((s) => s.vimMode);
-  const setVimMode = useUI((s) => s.setVimMode);
+  const [mode, setMode] = useState<MarkdownMode>('edit');
   const navigate = useNavigate();
 
   const pending = useRef<Partial<Note>>({});
@@ -168,8 +164,6 @@ function NoteEditor({ note }: { note: Note }) {
     },
     [note.id],
   );
-
-  const html = useMemo(() => renderMarkdown(content), [content]);
 
   const remove = async () => {
     window.clearTimeout(timer.current);
@@ -199,34 +193,8 @@ function NoteEditor({ note }: { note: Note }) {
           className="min-w-[8rem] flex-1 bg-transparent text-lg font-semibold outline-none placeholder:text-zinc-400"
         />
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setVimMode(!vimMode)}
-            title="切换 Vim 键位"
-            className={cn(
-              'rounded-md border px-2 py-1 font-mono text-[11px] transition-colors',
-              vimMode
-                ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-500/50 dark:bg-indigo-500/15 dark:text-indigo-300'
-                : 'border-zinc-200 text-zinc-500 hover:text-zinc-700 dark:border-zinc-700 dark:hover:text-zinc-200',
-            )}
-          >
-            VIM
-          </button>
-          <div className="flex items-center gap-0.5 rounded-lg bg-zinc-100 p-0.5 dark:bg-zinc-800">
-            {(['edit', 'split', 'preview'] as const).map((m) => (
-              <button
-                key={m}
-                onClick={() => setMode(m)}
-                className={cn(
-                  'rounded-md px-2 py-1 text-xs font-medium transition-colors',
-                  mode === m
-                    ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-700 dark:text-zinc-100'
-                    : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200',
-                )}
-              >
-                {m === 'edit' ? '编辑' : m === 'split' ? '分栏' : '预览'}
-              </button>
-            ))}
-          </div>
+          <VimToggle />
+          <MarkdownModeSwitch mode={mode} onChange={setMode} />
           <button
             onClick={() => void remove()}
             title="删除笔记"
@@ -257,28 +225,7 @@ function NoteEditor({ note }: { note: Note }) {
       </div>
 
       <div className="min-h-0 flex-1">
-        {mode === 'edit' && <MarkdownEditor value={content} onChange={onContentChange(setContent, schedule)} dark={dark} vimMode={vimMode} />}
-        {mode === 'split' && (
-          <div className="flex h-full flex-col md:grid md:grid-cols-2">
-            <div className="min-h-0 flex-1 border-b border-zinc-200 dark:border-zinc-800 md:border-r md:border-b-0">
-              <MarkdownEditor value={content} onChange={onContentChange(setContent, schedule)} dark={dark} vimMode={vimMode} />
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
-              <div
-                className="prose prose-sm prose-zinc max-w-none dark:prose-invert"
-                dangerouslySetInnerHTML={{ __html: html }}
-              />
-            </div>
-          </div>
-        )}
-        {mode === 'preview' && (
-          <div className="h-full overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 md:px-10">
-            <div
-              className="prose prose-zinc max-w-none dark:prose-invert"
-              dangerouslySetInnerHTML={{ __html: html }}
-            />
-          </div>
-        )}
+        <MarkdownView value={content} onChange={onContentChange(setContent, schedule)} mode={mode} />
       </div>
     </div>
   );

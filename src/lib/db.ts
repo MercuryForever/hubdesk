@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { Asset, Bookmark, CalendarEvent, Note, SyncCollection, Todo, Tombstone } from './types';
+import type { Asset, Bookmark, CalendarEvent, Note, Project, ProjectDoc, SyncCollection, Todo, Tombstone } from './types';
 
 export const db = new Dexie('workdesk') as Dexie & {
   todos: EntityTable<Todo, 'id'>;
@@ -8,6 +8,8 @@ export const db = new Dexie('workdesk') as Dexie & {
   tombstones: EntityTable<Tombstone, 'key'>;
   events: EntityTable<CalendarEvent, 'id'>;
   assets: EntityTable<Asset, 'id'>;
+  projects: EntityTable<Project, 'id'>;
+  projectDocs: EntityTable<ProjectDoc, 'id'>;
 };
 
 db.version(1).stores({
@@ -30,6 +32,17 @@ db.version(3).stores({
   tombstones: 'key, deletedAt',
   events: 'id, date, updatedAt',
   assets: 'id, type, favorite, updatedAt, *tags',
+});
+
+db.version(4).stores({
+  todos: 'id, done, project, dueDate, createdAt, updatedAt',
+  notes: 'id, updatedAt, *tags',
+  bookmarks: 'id, category, createdAt, updatedAt',
+  tombstones: 'key, deletedAt',
+  events: 'id, date, updatedAt',
+  assets: 'id, type, favorite, updatedAt, *tags',
+  projects: 'id, slug, updatedAt',
+  projectDocs: 'id, projectId, kind, updatedAt, *tags',
 });
 
 export function uid(): string {
@@ -107,5 +120,48 @@ export async function deleteAsset(id: string): Promise<void> {
       id,
       deletedAt: Math.max(now, existing?.updatedAt ?? 0),
     });
+  });
+}
+
+export async function deleteProjectDoc(id: string): Promise<void> {
+  const now = Date.now();
+  await db.transaction('rw', db.projectDocs, db.tombstones, async () => {
+    const existing = await db.projectDocs.get(id);
+    await db.projectDocs.delete(id);
+    await db.tombstones.put({
+      key: tombstoneKey('projectDocs', id),
+      collection: 'projectDocs',
+      id,
+      deletedAt: Math.max(now, existing?.updatedAt ?? 0),
+    });
+  });
+}
+
+export async function deleteProject(id: string): Promise<void> {
+  const now = Date.now();
+  await db.transaction('rw', db.projects, db.projectDocs, db.tombstones, async () => {
+    const project = await db.projects.get(id);
+    const docs = await db.projectDocs.where('projectId').equals(id).toArray();
+    await db.projectDocs.bulkDelete(docs.map((d) => d.id));
+    await db.projects.delete(id);
+    const tombstones = [
+      ...docs.map((d) => ({
+        key: tombstoneKey('projectDocs', d.id),
+        collection: 'projectDocs' as const,
+        id: d.id,
+        deletedAt: Math.max(now, d.updatedAt),
+      })),
+      ...(project
+        ? [
+            {
+              key: tombstoneKey('projects', project.id),
+              collection: 'projects' as const,
+              id: project.id,
+              deletedAt: Math.max(now, project.updatedAt),
+            },
+          ]
+        : []),
+    ];
+    if (tombstones.length > 0) await db.tombstones.bulkPut(tombstones);
   });
 }
