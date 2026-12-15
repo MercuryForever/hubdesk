@@ -109,7 +109,7 @@ export default function Layout() {
       <header className="flex min-h-12 shrink-0 items-center justify-between border-b border-zinc-200 bg-white px-4 pt-[env(safe-area-inset-top)] md:hidden dark:border-zinc-800 dark:bg-zinc-950">
         <div className="flex items-center gap-2">
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white shadow-sm">
-            W
+            H
           </div>
           <span className="text-sm font-semibold">Hubdesk</span>
         </div>
@@ -137,11 +137,11 @@ export default function Layout() {
       <aside className="hidden w-14 shrink-0 flex-col border-r border-zinc-200 bg-zinc-50/80 md:flex md:w-56 dark:border-zinc-800 dark:bg-zinc-900/40">
         <div className="flex h-14 items-center gap-2.5 px-3 md:px-4">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white shadow-sm">
-            W
+            H
           </div>
           <div className="hidden min-w-0 md:block">
             <div className="text-sm leading-tight font-semibold">Hubdesk</div>
-            <div className="truncate text-[11px] text-zinc-500">个人工作台</div>
+            <div className="truncate text-[11px] text-zinc-500">个人工作中枢</div>
           </div>
         </div>
 
