@@ -25,6 +25,27 @@ import { cn, formatTime } from '../lib/utils';
 import { syncStatusLabel, useSyncStore } from '../store/sync';
 import { useUI } from '../store/ui';
 
+function LogoMark({ size = 16 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.4}
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M12 6.2 5.4 17.8 M12 6.2 18.6 17.8 M7.6 19 16.4 19" />
+      <circle cx="12" cy="5" r="2" fill="currentColor" stroke="none" />
+      <circle cx="5.5" cy="19" r="2" fill="currentColor" stroke="none" />
+      <circle cx="18.5" cy="19" r="2" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="14" r="2.6" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 const navItems = [
   { to: '/todos', label: '待办', short: '待办', icon: ListTodo },
   { to: '/projects', label: '项目', short: '项目', icon: FolderKanban },
@@ -108,8 +129,8 @@ export default function Layout() {
     <div className="flex h-dvh flex-col bg-white text-zinc-900 md:flex-row dark:bg-zinc-950 dark:text-zinc-100">
       <header className="flex min-h-12 shrink-0 items-center justify-between border-b border-zinc-200 bg-white px-4 pt-[env(safe-area-inset-top)] md:hidden dark:border-zinc-800 dark:bg-zinc-950">
         <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white shadow-sm">
-            H
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm">
+            <LogoMark size={15} />
           </div>
           <span className="text-sm font-semibold">Hubdesk</span>
         </div>
@@ -136,8 +157,8 @@ export default function Layout() {
 
       <aside className="hidden w-14 shrink-0 flex-col border-r border-zinc-200 bg-zinc-50/80 md:flex md:w-56 dark:border-zinc-800 dark:bg-zinc-900/40">
         <div className="flex h-14 items-center gap-2.5 px-3 md:px-4">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white shadow-sm">
-            H
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm">
+            <LogoMark size={17} />
           </div>
           <div className="hidden min-w-0 md:block">
             <div className="text-sm leading-tight font-semibold">Hubdesk</div>
