@@ -30,18 +30,26 @@ function LogoMark({ size = 16 }: { size?: number }) {
     <svg
       width={size}
       height={size}
-      viewBox="0 0 24 24"
+      viewBox="0 0 512 512"
       fill="none"
-      stroke="currentColor"
-      strokeWidth={2.4}
-      strokeLinecap="round"
       aria-hidden="true"
     >
-      <path d="M12 6.2 5.4 17.8 M12 6.2 18.6 17.8 M7.6 19 16.4 19" />
-      <circle cx="12" cy="5" r="2" fill="currentColor" stroke="none" />
-      <circle cx="5.5" cy="19" r="2" fill="currentColor" stroke="none" />
-      <circle cx="18.5" cy="19" r="2" fill="currentColor" stroke="none" />
-      <circle cx="12" cy="14" r="2.6" fill="currentColor" stroke="none" />
+      <g stroke="currentColor" strokeWidth={24} strokeLinecap="round" fill="none">
+        <line x1="233" y1="167.8" x2="151" y2="309.9" />
+        <line x1="279" y1="167.8" x2="361" y2="309.9" />
+        <line x1="174" y1="349.7" x2="338" y2="349.7" />
+      </g>
+      <g stroke="currentColor" strokeWidth={18} strokeLinecap="round">
+        <line x1="256" y1="276" x2="256" y2="174" />
+        <line x1="256" y1="276" x2="167.8" y2="326.8" />
+        <line x1="256" y1="276" x2="344.2" y2="326.8" />
+      </g>
+      <g fill="none" stroke="currentColor" strokeWidth={26}>
+        <circle cx="256" cy="128" r="33" />
+        <circle cx="128" cy="349.7" r="33" />
+        <circle cx="384" cy="349.7" r="33" />
+      </g>
+      <circle cx="256" cy="276" r="36" fill="currentColor" />
     </svg>
   );
 }
