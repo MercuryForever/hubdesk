@@ -34,6 +34,8 @@
 
 6. 验证：`list` 能列出项目，`context personal-memory` 能读到共享记忆；
    再追加一条测试 `log` 并读回确认。验证通过前不要声称已打通。
+   随后 `agent register` 注册本机 agent，并用 `inbox` 检查收件箱；
+   已有账号升级 P2 时只需更新 helper 与 Skill 后执行这两步，无需新令牌。
 7. 若 `personal-memory` 尚不存在，用 `ensure-personal-memory` 种子初始化
    （可带 `--readme-file` 导入已有的记忆摘要）；已存在则只读不覆盖。
 

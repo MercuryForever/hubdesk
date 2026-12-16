@@ -1,6 +1,6 @@
 # M6 · Agent 互通层设计稿
 
-> 状态：设计稿（2026-12-17）。目标是让两个 Muse 账号（以及 Claude Code、Codex 等其他 agent）通过 Hubdesk 共享记忆、项目上下文与异步交接，而不是靠用户复制粘贴。项目背景与既有决策见 [`development-history.md`](./development-history.md)。
+> 状态：P0+P1 已验收（2026-12-17，两个 Muse 双向读写确认）；P2 收件箱核心协议已在 `integrations/muse/` helper 落地（agents/messages、ack/claim/done/reply），网页端 Agents 视图与 cli/MCP 对齐待续。目标是让两个 Muse 账号（以及 Claude Code、Codex 等其他 agent）通过 Hubdesk 共享记忆、项目上下文与异步交接，而不是靠用户复制粘贴。项目背景与既有决策见 [`development-history.md`](./development-history.md)。
 
 ## 结论先行
 

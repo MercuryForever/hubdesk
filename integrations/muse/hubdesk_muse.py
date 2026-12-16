@@ -39,6 +39,11 @@ sys.path.insert(0, "/opt/muse/skills/custom-connector-setup/bin")
 
 PROJECTS_PATH = "data/projects.json"
 DOCS_PATH = "data/projectDocs.json"
+AGENTS_PATH = "data/agents.json"
+MESSAGES_PATH = "data/messages.json"
+MESSAGE_KINDS = ("message", "question", "task", "handoff")
+MESSAGE_STATUSES = ("unread", "ack", "done")
+MAX_MESSAGE_BYTES = 64 * 1024
 SINGLETON_KINDS = ("readme", "plan", "status")
 DOC_KINDS = SINGLETON_KINDS + ("log", "note")
 DOC_LABELS = {"readme": "概览", "plan": "计划", "status": "进度", "log": "进展", "note": "资料"}
@@ -288,6 +293,173 @@ def apply_update(docs_file: dict, project: dict, kind: str, content: str,
     return {**docs_file, "items": items}, doc
 
 
+# --- P2 inbox: agents + messages (pure helpers, unit-tested) ---
+
+def require_agent_id(cfg: dict) -> str:
+    agent_id = (cfg.get("agent_id") or "").strip()
+    if not agent_id:
+        raise UserError("缺少 agent_id：运行 config set agent_id <id>（如 muse-main）")
+    return agent_id
+
+
+def apply_register_agent(agents_file: dict, agent_id: str, name: str = "",
+                         kind: str = "muse", capabilities=None, ts: int | None = None):
+    ts = ts or now_ms()
+    items = [dict(a) for a in agents_file["items"]]
+    for agent in items:
+        if agent.get("id") == agent_id:
+            if name.strip():
+                agent["name"] = name.strip()
+            if kind:
+                agent["kind"] = kind
+            if capabilities is not None:
+                agent["capabilities"] = parse_tags(capabilities)
+            agent["lastSeenAt"] = ts
+            agent["updatedAt"] = max(ts, int(agent.get("updatedAt") or 0))
+            return {**agents_file, "items": items}, agent
+    agent = {
+        "id": agent_id, "name": name.strip() or agent_id, "kind": kind or "muse",
+        "capabilities": parse_tags(capabilities),
+        "lastSeenAt": ts, "createdAt": ts, "updatedAt": ts,
+    }
+    items.append(agent)
+    return {**agents_file, "items": items}, agent
+
+
+def apply_heartbeat(agents_file: dict, agent_id: str, ts: int | None = None):
+    ts = ts or now_ms()
+    items = [dict(a) for a in agents_file["items"]]
+    for agent in items:
+        if agent.get("id") == agent_id:
+            agent["lastSeenAt"] = ts
+            agent["updatedAt"] = max(ts, int(agent.get("updatedAt") or 0))
+            return {**agents_file, "items": items}, agent
+    raise UserError(f"agent「{agent_id}」尚未注册，先运行 agent register")
+
+
+def apply_send_message(messages_file: dict, sender: str, to: str, kind: str,
+                       subject: str, body: str, project_slug: str = "",
+                       reply_to: str = "", ts: int | None = None, msg_id: str | None = None):
+    if kind not in MESSAGE_KINDS:
+        raise UserError(f"消息类型必须是 {' / '.join(MESSAGE_KINDS)}")
+    to = to.strip()
+    if to != "*" and not SLUG_RE.match(to):
+        raise UserError("收件人必须是 agent_id（如 muse-alt）或 *（广播）")
+    if not body.strip():
+        raise UserError("消息正文不能为空")
+    if len(body.encode("utf-8")) > MAX_MESSAGE_BYTES:
+        raise UserError("消息正文超过 64 KB 上限，长内容请存为项目资料后在消息中引用")
+    ts = ts or now_ms()
+    msg = {
+        "id": msg_id or str(uuid.uuid4()),
+        "from": sender, "to": to, "kind": kind,
+        "projectSlug": project_slug.strip(), "subject": subject.strip(),
+        "body": body.strip(), "status": "unread",
+        "replyTo": reply_to.strip(), "claimedBy": "", "leaseExpiresAt": 0,
+        "createdAt": ts, "updatedAt": ts,
+    }
+    return {**messages_file, "items": [*messages_file["items"], msg]}, msg
+
+
+def find_message(messages: list, msg_id: str) -> dict:
+    exact = [m for m in messages if m.get("id") == msg_id]
+    if exact:
+        return exact[0]
+    prefix = [m for m in messages if str(m.get("id") or "").startswith(msg_id)]
+    if len(prefix) == 1:
+        return prefix[0]
+    if len(prefix) > 1:
+        raise UserError(f"消息 id 前缀「{msg_id}」不唯一，请提供更长的 id")
+    raise UserError(f"找不到消息「{msg_id}」")
+
+
+def _is_recipient(msg: dict, agent_id: str) -> bool:
+    return msg.get("to") in (agent_id, "*")
+
+
+def _mutate_message(messages_file: dict, msg_id: str, fn):
+    target = find_message(messages_file["items"], msg_id)
+    items = []
+    result = None
+    for msg in messages_file["items"]:
+        msg = dict(msg)
+        if msg.get("id") == target.get("id"):
+            result = fn(msg)
+        items.append(msg)
+    return {**messages_file, "items": items}, result
+
+
+def apply_ack(messages_file: dict, msg_id: str, agent_id: str, ts: int | None = None):
+    ts = ts or now_ms()
+
+    def fn(msg):
+        if not _is_recipient(msg, agent_id):
+            raise UserError("只能确认发给自己的消息")
+        if msg.get("status") == "done":
+            raise UserError("该消息已完成")
+        msg["status"] = "ack"
+        msg["updatedAt"] = max(ts, int(msg.get("updatedAt") or 0))
+        return msg
+
+    return _mutate_message(messages_file, msg_id, fn)
+
+
+def apply_claim(messages_file: dict, msg_id: str, agent_id: str,
+                lease_minutes: int = 120, ts: int | None = None):
+    ts = ts or now_ms()
+
+    def fn(msg):
+        if not _is_recipient(msg, agent_id):
+            raise UserError("只能认领发给自己的任务")
+        if msg.get("status") == "done":
+            raise UserError("该消息已完成")
+        holder = msg.get("claimedBy") or ""
+        lease = int(msg.get("leaseExpiresAt") or 0)
+        if holder and holder != agent_id and lease > ts:
+            raise UserError(f"任务已被 {holder} 认领，租约未过期")
+        msg["claimedBy"] = agent_id
+        msg["leaseExpiresAt"] = ts + max(1, lease_minutes) * 60_000
+        msg["status"] = "ack"
+        msg["updatedAt"] = max(ts, int(msg.get("updatedAt") or 0))
+        return msg
+
+    return _mutate_message(messages_file, msg_id, fn)
+
+
+def apply_done(messages_file: dict, msg_id: str, agent_id: str, ts: int | None = None):
+    ts = ts or now_ms()
+
+    def fn(msg):
+        if not _is_recipient(msg, agent_id) and msg.get("claimedBy") != agent_id:
+            raise UserError("只能完成发给自己或自己认领的消息")
+        msg["status"] = "done"
+        msg["leaseExpiresAt"] = 0
+        msg["updatedAt"] = max(ts, int(msg.get("updatedAt") or 0))
+        return msg
+
+    return _mutate_message(messages_file, msg_id, fn)
+
+
+def inbox_messages(messages: list, agent_id: str, unread_only: bool = False,
+                   include_done: bool = False) -> list:
+    mine = [m for m in messages if _is_recipient(m, agent_id)]
+    if unread_only:
+        mine = [m for m in mine if m.get("status") == "unread"]
+    elif not include_done:
+        mine = [m for m in mine if m.get("status") != "done"]
+    return sorted(mine, key=lambda m: m.get("createdAt") or 0)
+
+
+def format_message(msg: dict, timezone: str = "") -> str:
+    tz = ZoneInfo(timezone) if timezone else None
+    when = datetime.fromtimestamp((msg.get("createdAt") or 0) / 1000, tz=tz).strftime("%Y-%m-%d %H:%M")
+    claim = f" · 认领:{msg['claimedBy']}" if msg.get("claimedBy") else ""
+    project = f" · 项目:{msg['projectSlug']}" if msg.get("projectSlug") else ""
+    head = (f"[{str(msg.get('id'))[:8]}] {when} {msg.get('from')} → {msg.get('to')} "
+            f"({msg.get('kind')}/{msg.get('status')}{claim}{project}) {msg.get('subject') or ''}")
+    return head + "\n" + "\n".join("  " + line for line in (msg.get("body") or "").splitlines())
+
+
 def build_context(project: dict, docs: list, log_limit: int = 8, timezone: str = "") -> str:
     mine = [d for d in docs if d.get("projectId") == project["id"]]
     lines = [f"# {project.get('name') or project.get('slug')}（{project.get('slug')}）"]
@@ -519,6 +691,121 @@ def cmd_ensure_personal_memory(store, cfg, args):
     return 0
 
 
+# --- P2 inbox commands ---
+
+def cmd_agent(store, cfg, args):
+    agent_id = require_agent_id(cfg)
+    if args.action == "register":
+        def mutate(file):
+            nxt, _agent = apply_register_agent(
+                file, agent_id, name=args.name or "", kind=args.kind or "muse",
+                capabilities=args.capabilities)
+            return nxt
+        store.update_json(AGENTS_PATH, mutate, f"workdesk: register agent {agent_id}")
+        print(f"已注册 agent {agent_id}")
+        return 0
+    if args.action == "heartbeat":
+        def mutate(file):
+            nxt, _agent = apply_heartbeat(file, agent_id)
+            return nxt
+        store.update_json(AGENTS_PATH, mutate, f"workdesk: heartbeat {agent_id}")
+        print(f"{agent_id} 心跳已更新")
+        return 0
+    agents, _ = store.read_json(AGENTS_PATH)
+    if not agents["items"]:
+        print("暂无已注册 agent")
+    for agent in sorted(agents["items"], key=lambda a: a.get("lastSeenAt") or 0, reverse=True):
+        tz = ZoneInfo(cfg["timezone"]) if cfg.get("timezone") else None
+        seen = datetime.fromtimestamp((agent.get("lastSeenAt") or 0) / 1000, tz=tz).strftime("%Y-%m-%d %H:%M")
+        caps = ",".join(agent.get("capabilities") or [])
+        print(f"{agent.get('id')}\t{agent.get('name')}\t{agent.get('kind')}\t最后在线 {seen}\t{caps}")
+    return 0
+
+
+def cmd_send(store, cfg, args):
+    sender = require_agent_id(cfg)
+    body = Path(args.file).read_text(encoding="utf-8") if args.file else (args.text or "")
+    holder: dict = {}
+
+    def mutate(file):
+        nxt, msg = apply_send_message(
+            file, sender, args.to, args.kind, args.subject or "", body,
+            project_slug=args.project or "")
+        holder["msg"] = msg
+        return nxt
+
+    store.update_json(MESSAGES_PATH, mutate, f"workdesk: message {sender} -> {args.to}")
+    print(f"已发送给 {args.to}，消息 id {holder['msg']['id']}")
+    return 0
+
+
+def cmd_inbox(store, cfg, args):
+    agent_id = require_agent_id(cfg)
+    messages, _ = store.read_json(MESSAGES_PATH)
+    mine = inbox_messages(messages["items"], agent_id,
+                          unread_only=args.unread, include_done=args.all)
+    if args.json:
+        print(json.dumps(mine, ensure_ascii=False, indent=2))
+        return 0
+    if not mine:
+        print("收件箱是空的")
+        return 0
+    for msg in mine:
+        print(format_message(msg, cfg.get("timezone") or ""))
+        print()
+    return 0
+
+
+def _message_action(store, cfg, args, apply_fn, verb: str, **kwargs):
+    agent_id = require_agent_id(cfg)
+    holder: dict = {}
+
+    def mutate(file):
+        nxt, msg = apply_fn(file, args.id, agent_id, **kwargs)
+        holder["msg"] = msg
+        return nxt
+
+    store.update_json(MESSAGES_PATH, mutate, f"workdesk: {verb} message")
+    msg = holder["msg"]
+    print(f"已{verb}消息 {str(msg.get('id'))[:8]}（状态 {msg.get('status')}）")
+    return 0
+
+
+def cmd_ack(store, cfg, args):
+    return _message_action(store, cfg, args, apply_ack, "确认")
+
+
+def cmd_claim(store, cfg, args):
+    return _message_action(store, cfg, args, apply_claim, "认领",
+                           lease_minutes=args.lease_minutes)
+
+
+def cmd_done(store, cfg, args):
+    return _message_action(store, cfg, args, apply_done, "完成")
+
+
+def cmd_reply(store, cfg, args):
+    sender = require_agent_id(cfg)
+    body = Path(args.file).read_text(encoding="utf-8") if args.file else (args.text or "")
+    if not body.strip():
+        raise UserError("请提供回复内容")
+    messages, _ = store.read_json(MESSAGES_PATH)
+    original = find_message(messages["items"], args.id)
+    subject = args.subject or (f"Re: {original.get('subject')}" if original.get("subject") else "Re:")
+    holder: dict = {}
+
+    def mutate(file):
+        nxt, msg = apply_send_message(
+            file, sender, original.get("from") or "", args.kind, subject, body,
+            project_slug=original.get("projectSlug") or "", reply_to=original.get("id") or "")
+        holder["msg"] = msg
+        return nxt
+
+    store.update_json(MESSAGES_PATH, mutate, f"workdesk: reply {sender}")
+    print(f"已回复 {original.get('from')}，消息 id {holder['msg']['id']}")
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="hubdesk_muse", description="Hubdesk 共享记忆 helper（Muse 版）")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -540,6 +827,21 @@ def main(argv=None) -> int:
     p = sub.add_parser("ensure-personal-memory")
     p.add_argument("--readme-file"); p.add_argument("--plan-file"); p.add_argument("--status-file")
     p.add_argument("--force", action="store_true")
+    p = sub.add_parser("agent"); p.add_argument("action", choices=["register", "list", "heartbeat"])
+    p.add_argument("--name"); p.add_argument("--kind", default="muse"); p.add_argument("--capabilities")
+    p = sub.add_parser("send"); p.add_argument("to"); p.add_argument("text", nargs="?")
+    p.add_argument("--kind", default="message", choices=list(MESSAGE_KINDS))
+    p.add_argument("--subject"); p.add_argument("--project"); p.add_argument("--file")
+    p = sub.add_parser("inbox")
+    p.add_argument("--unread", action="store_true"); p.add_argument("--all", action="store_true")
+    p.add_argument("--json", action="store_true")
+    p = sub.add_parser("ack"); p.add_argument("id")
+    p = sub.add_parser("claim"); p.add_argument("id")
+    p.add_argument("--lease-minutes", type=int, default=120)
+    p = sub.add_parser("done"); p.add_argument("id")
+    p = sub.add_parser("reply"); p.add_argument("id"); p.add_argument("text", nargs="?")
+    p.add_argument("--kind", default="message", choices=list(MESSAGE_KINDS))
+    p.add_argument("--subject"); p.add_argument("--file")
 
     args = parser.parse_args(argv)
     try:
@@ -558,7 +860,10 @@ def main(argv=None) -> int:
         store = GitHubStore(cfg)
         handlers = {"list": cmd_list, "context": cmd_context, "search": cmd_search,
                     "init": cmd_init, "update": cmd_update, "log": cmd_log,
-                    "ensure-personal-memory": cmd_ensure_personal_memory}
+                    "ensure-personal-memory": cmd_ensure_personal_memory,
+                    "agent": cmd_agent, "send": cmd_send, "inbox": cmd_inbox,
+                    "ack": cmd_ack, "claim": cmd_claim, "done": cmd_done,
+                    "reply": cmd_reply}
         return handlers[args.command](store, cfg, args)
     except UserError as err:
         print(f"错误：{err}", file=sys.stderr)
