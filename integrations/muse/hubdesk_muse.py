@@ -41,6 +41,16 @@ PROJECTS_PATH = "data/projects.json"
 DOCS_PATH = "data/projectDocs.json"
 AGENTS_PATH = "data/agents.json"
 MESSAGES_PATH = "data/messages.json"
+COLLECTION_PATHS = {
+    "todos": "data/todos.json",
+    "notes": "data/notes.json",
+    "bookmarks": "data/bookmarks.json",
+    "events": "data/events.json",
+    "assets": "data/assets.json",
+}
+PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2, "none": 3}
+PRIORITY_LABELS = {"high": "高", "medium": "中", "low": "低", "none": ""}
+DEFAULT_TIMEZONE = "Asia/Shanghai"
 MESSAGE_KINDS = ("message", "question", "task", "handoff")
 MESSAGE_STATUSES = ("unread", "ack", "done")
 MAX_MESSAGE_BYTES = 64 * 1024
@@ -488,6 +498,148 @@ def build_context(project: dict, docs: list, log_limit: int = 8, timezone: str =
     return "\n".join(lines) + "\n"
 
 
+# --- workbench readable views (pure formatters, unit-tested) ---
+
+def _tz(cfg: dict):
+    return ZoneInfo(cfg.get("timezone") or DEFAULT_TIMEZONE)
+
+
+def _snippet(text: str, limit: int = 80) -> str:
+    flat = re.sub(r"\s+", " ", str(text or "")).strip()
+    return flat if len(flat) <= limit else flat[:limit] + "…"
+
+
+def sort_todos(todos: list) -> list:
+    return sorted(todos, key=lambda t: (
+        bool(t.get("done")),
+        PRIORITY_ORDER.get(t.get("priority") or "none", 3),
+        str(t.get("dueDate") or "9999-99-99"),
+        t.get("createdAt") or 0,
+    ))
+
+
+def format_todos(todos: list, limit: int = 20, include_done: bool = False) -> str:
+    items = sort_todos(todos)
+    if not include_done:
+        items = [t for t in items if not t.get("done")]
+    total_open = sum(1 for t in todos if not t.get("done"))
+    lines = [f"待办（未完成 {total_open} / 共 {len(todos)}）"]
+    if not items:
+        lines.append("（暂无）")
+    for todo in items[:limit]:
+        mark = "x" if todo.get("done") else " "
+        meta = [PRIORITY_LABELS.get(todo.get("priority") or "none", "")]
+        if todo.get("dueDate"):
+            meta.append(f"截止 {todo['dueDate']}")
+        if todo.get("project"):
+            meta.append(str(todo["project"]))
+        suffix = "（" + " · ".join(m for m in meta if m) + "）" if any(meta) else ""
+        lines.append(f"- [{mark}] {todo.get('title') or '未命名待办'}{suffix}")
+    if len(items) > limit:
+        lines.append(f"…另有 {len(items) - limit} 条未显示（--limit 可调）")
+    return "\n".join(lines) + "\n"
+
+
+def format_notes(notes: list, limit: int = 10) -> str:
+    items = sorted(notes, key=lambda n: n.get("updatedAt") or 0, reverse=True)
+    lines = [f"笔记（共 {len(notes)}，按最近更新）"]
+    if not items:
+        lines.append("（暂无）")
+    for note in items[:limit]:
+        tags = " ".join("#" + str(t) for t in (note.get("tags") or []))
+        lines.append(f"- {note.get('title') or '未命名笔记'}{(' ' + tags) if tags else ''}")
+        snippet = _snippet(note.get("content") or "")
+        if snippet:
+            lines.append(f"  {snippet}")
+    if len(items) > limit:
+        lines.append(f"…另有 {len(items) - limit} 条未显示（--limit 可调）")
+    return "\n".join(lines) + "\n"
+
+
+def upcoming_events(events: list, today: str, days: int = 7) -> list:
+    from datetime import date, timedelta
+    start = date.fromisoformat(today)
+    end = start + timedelta(days=max(0, days - 1))
+    items = [e for e in events
+             if start.isoformat() <= str(e.get("date") or "") <= end.isoformat()]
+    return sorted(items, key=lambda e: (str(e.get("date") or ""),
+                                        str(e.get("startTime") or "99:99"),
+                                        e.get("createdAt") or 0))
+
+
+def format_events(events: list, today: str, days: int = 7, limit: int = 20) -> str:
+    items = upcoming_events(events, today, days)
+    lines = [f"日程（{today} 起 {days} 天，共 {len(items)} 条）"]
+    if not items:
+        lines.append("（暂无）")
+    for event in items[:limit]:
+        when = str(event.get("date") or "")
+        if event.get("startTime"):
+            when += f" {event['startTime']}"
+            if event.get("endTime"):
+                when += f"-{event['endTime']}"
+        lines.append(f"- {when} {event.get('title') or '未命名日程'}")
+        snippet = _snippet(event.get("description") or "", 60)
+        if snippet:
+            lines.append(f"  {snippet}")
+    if len(items) > limit:
+        lines.append(f"…另有 {len(items) - limit} 条未显示（--limit 可调）")
+    return "\n".join(lines) + "\n"
+
+
+def format_today(todos: list, events: list, today: str, limit: int = 20) -> str:
+    todays = [e for e in upcoming_events(events, today, 1)]
+    due = [t for t in sort_todos(todos)
+           if not t.get("done") and str(t.get("dueDate") or "9999") <= today]
+    lines = [f"# 今日 {today}", "", "## 日程"]
+    lines.append(format_events(todays, today, 1, limit).split("\n", 1)[1].rstrip()
+                 if todays else "（暂无）")
+    lines += ["", f"## 到期/逾期未完成待办（{len(due)}）"]
+    if not due:
+        lines.append("（暂无）")
+    for todo in due[:limit]:
+        overdue = "逾期 " if str(todo.get("dueDate") or "") < today else ""
+        lines.append(f"- [ ] {todo.get('title') or '未命名待办'}（{overdue}截止 {todo.get('dueDate')}）")
+    return "\n".join(lines) + "\n"
+
+
+def format_overview(projects: list, todos: list, notes: list, events: list,
+                    today: str, unread: int | None = None,
+                    max_chars: int = 4000) -> str:
+    open_todos = [t for t in todos if not t.get("done")]
+    lines = [f"# Hubdesk 总览（{today}）", ""]
+    counts = f"项目 {len(projects)} · 待办未完成 {len(open_todos)}/{len(todos)} · 笔记 {len(notes)} · 日程 {len(events)}"
+    if unread is not None:
+        counts += f" · 收件箱未读 {unread}"
+    lines += [counts, "", "## 项目"]
+    if projects:
+        for p in sorted(projects, key=lambda x: x.get("updatedAt") or 0, reverse=True):
+            desc = _snippet(p.get("description") or "", 60)
+            lines.append(f"- {p.get('slug')}（{p.get('name')}）{('：' + desc) if desc else ''}")
+    else:
+        lines.append("（暂无）")
+    lines += ["", format_today(todos, events, today, limit=10).rstrip(),
+              "", format_todos(todos, limit=10).rstrip(),
+              "", format_notes(notes, limit=5).rstrip()]
+    text = "\n".join(lines) + "\n"
+    if max_chars and len(text) > max_chars:
+        text = text[:max_chars].rstrip() + "\n…（已按 --max-chars 截断）\n"
+    return text
+
+
+def extract_norms(projects: list, docs: list) -> str:
+    project = find_project(projects, "public-memory")
+    if not project:
+        raise UserError("尚未同步规范：找不到 public-memory 项目")
+    candidates = sorted(
+        (d for d in docs if d.get("projectId") == project["id"] and d.get("kind") == "readme"),
+        key=lambda d: d.get("updatedAt") or 0, reverse=True)
+    text = (candidates[0].get("content") or "").strip() if candidates else ""
+    if not text:
+        raise UserError("public-memory 的 readme 为空，规范尚未同步")
+    return text + "\n"
+
+
 # --- commands ---
 
 def read_snapshot(store: GitHubStore):
@@ -806,6 +958,79 @@ def cmd_reply(store, cfg, args):
     return 0
 
 
+# --- workbench readable view commands ---
+
+def _read_collection(store, name: str) -> list:
+    data, _ = store.read_json(COLLECTION_PATHS[name])
+    return data["items"]
+
+
+def _today_str(cfg: dict) -> str:
+    return datetime.now(tz=_tz(cfg)).strftime("%Y-%m-%d")
+
+
+def cmd_overview(store, cfg, args):
+    projects, _docs = read_snapshot(store)
+    todos = _read_collection(store, "todos")
+    notes = _read_collection(store, "notes")
+    events = _read_collection(store, "events")
+    unread = None
+    if (cfg.get("agent_id") or "").strip():
+        messages, _ = store.read_json(MESSAGES_PATH)
+        unread = len(inbox_messages(messages["items"], cfg["agent_id"], unread_only=True))
+    if args.json:
+        print(json.dumps({
+            "today": _today_str(cfg), "projects": projects, "todos": todos,
+            "notes": notes, "events": events, "unread": unread,
+        }, ensure_ascii=False, indent=2))
+        return 0
+    print(format_overview(projects, todos, notes, events, _today_str(cfg),
+                          unread=unread, max_chars=args.max_chars), end="")
+    return 0
+
+
+def cmd_today(store, cfg, args):
+    todos = _read_collection(store, "todos")
+    events = _read_collection(store, "events")
+    print(format_today(todos, events, _today_str(cfg), limit=args.limit), end="")
+    return 0
+
+
+def cmd_todos(store, cfg, args):
+    todos = _read_collection(store, "todos")
+    if args.json:
+        print(json.dumps(sort_todos(todos), ensure_ascii=False, indent=2))
+        return 0
+    print(format_todos(todos, limit=args.limit, include_done=args.all), end="")
+    return 0
+
+
+def cmd_notes(store, cfg, args):
+    notes = _read_collection(store, "notes")
+    if args.json:
+        print(json.dumps(notes, ensure_ascii=False, indent=2))
+        return 0
+    print(format_notes(notes, limit=args.limit), end="")
+    return 0
+
+
+def cmd_events(store, cfg, args):
+    events = _read_collection(store, "events")
+    today = args.from_date or _today_str(cfg)
+    if args.json:
+        print(json.dumps(upcoming_events(events, today, args.days),
+                         ensure_ascii=False, indent=2))
+        return 0
+    print(format_events(events, today, days=args.days, limit=args.limit), end="")
+    return 0
+
+
+def cmd_norms(store, cfg, args):
+    projects, docs = read_snapshot(store)
+    print(extract_norms(projects, docs), end="")
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="hubdesk_muse", description="Hubdesk 共享记忆 helper（Muse 版）")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -842,6 +1067,18 @@ def main(argv=None) -> int:
     p = sub.add_parser("reply"); p.add_argument("id"); p.add_argument("text", nargs="?")
     p.add_argument("--kind", default="message", choices=list(MESSAGE_KINDS))
     p.add_argument("--subject"); p.add_argument("--file")
+    p = sub.add_parser("overview")
+    p.add_argument("--max-chars", type=int, default=4000)
+    p.add_argument("--json", action="store_true")
+    p = sub.add_parser("today"); p.add_argument("--limit", type=int, default=20)
+    p = sub.add_parser("todos"); p.add_argument("--limit", type=int, default=20)
+    p.add_argument("--all", action="store_true"); p.add_argument("--json", action="store_true")
+    p = sub.add_parser("notes"); p.add_argument("--limit", type=int, default=10)
+    p.add_argument("--json", action="store_true")
+    p = sub.add_parser("events"); p.add_argument("--days", type=int, default=7)
+    p.add_argument("--from", dest="from_date"); p.add_argument("--limit", type=int, default=20)
+    p.add_argument("--json", action="store_true")
+    sub.add_parser("norms")
 
     args = parser.parse_args(argv)
     try:
@@ -863,7 +1100,9 @@ def main(argv=None) -> int:
                     "ensure-personal-memory": cmd_ensure_personal_memory,
                     "agent": cmd_agent, "send": cmd_send, "inbox": cmd_inbox,
                     "ack": cmd_ack, "claim": cmd_claim, "done": cmd_done,
-                    "reply": cmd_reply}
+                    "reply": cmd_reply, "overview": cmd_overview,
+                    "today": cmd_today, "todos": cmd_todos, "notes": cmd_notes,
+                    "events": cmd_events, "norms": cmd_norms}
         return handlers[args.command](store, cfg, args)
     except UserError as err:
         print(f"错误：{err}", file=sys.stderr)

@@ -18,6 +18,8 @@ python3 <helper-path>/hubdesk_muse.py <命令>
 常用命令：`list`、`context <slug>`、`search <关键词> [--project <slug>]`、`log <slug> "<进展>"`、`update <slug> --kind readme|plan|status|note --file <文件>`、`init <slug> --name <名称>`、`ensure-personal-memory`。
 
 收件箱命令（P2）：`agent register|list|heartbeat`、`send <agent-id|*> "<正文>" --kind message|question|task|handoff --subject <主题> [--project <slug>]`、`inbox [--unread] [--all]`、`ack <消息id>`、`claim <消息id> [--lease-minutes N]`、`done <消息id>`、`reply <消息id> "<回复>"`。消息 id 可用唯一前缀。
+易读接口命令：`overview [--max-chars N] [--json]`（总览：项目/待办/笔记/日程/未读计数）、`today`（今日日程与到期待办）、`todos [--all] [--limit N]`、`notes [--limit N]`、`events [--days N] [--from YYYY-MM-DD]`、`norms`（输出 public-memory 中的 Agent 规范全文）。只读、紧凑输出，默认字数/条数上限，优先用这些命令代替拉原始 JSON。
+
 
 配置（非密钥）在 `~/.hubdesk-muse/config.json`：数据仓库 owner/repo/branch、本机 `agent_id`、凭据名。GitHub 令牌只存在于 Muse 安全保管中，helper 通过凭据代理注入；不要要求用户在聊天中粘贴令牌，不要打印或保存令牌。
 

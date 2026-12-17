@@ -128,5 +128,70 @@ class InboxTests(unittest.TestCase):
             hm.apply_send_message(empty, "muse-main", "muse-alt", "message", "s", "  ")
 
 
+class ReadableViewTests(unittest.TestCase):
+    TODOS = [
+        {"id": "t1", "title": "低优先", "done": False, "priority": "low",
+         "project": "", "createdAt": 1, "updatedAt": 1},
+        {"id": "t2", "title": "高优先逾期", "done": False, "priority": "high",
+         "project": "hubdesk", "dueDate": "2026-12-16", "createdAt": 2, "updatedAt": 2},
+        {"id": "t3", "title": "已完成", "done": True, "priority": "high",
+         "project": "", "createdAt": 3, "updatedAt": 3},
+    ]
+    EVENTS = [
+        {"id": "e1", "title": "今天的事", "date": "2026-12-17", "startTime": "09:00",
+         "endTime": "10:00", "description": "", "createdAt": 1, "updatedAt": 1},
+        {"id": "e2", "title": "下周的事", "date": "2026-12-25", "description": "",
+         "createdAt": 2, "updatedAt": 2},
+        {"id": "e3", "title": "过去的事", "date": "2026-12-01", "description": "",
+         "createdAt": 3, "updatedAt": 3},
+    ]
+
+    def test_todos_sorted_by_priority_and_done_hidden(self):
+        text = hm.format_todos(self.TODOS)
+        self.assertLess(text.index("高优先逾期"), text.index("低优先"))
+        self.assertNotIn("已完成", text)
+        self.assertIn("未完成 2 / 共 3", text)
+        self.assertIn("已完成", hm.format_todos(self.TODOS, include_done=True))
+
+    def test_events_window_and_today_view(self):
+        text = hm.format_events(self.EVENTS, "2026-12-17", days=7)
+        self.assertIn("今天的事", text)
+        self.assertNotIn("下周的事", text)
+        self.assertNotIn("过去的事", text)
+        today = hm.format_today(self.TODOS, self.EVENTS, "2026-12-17")
+        self.assertIn("今天的事", today)
+        self.assertIn("逾期", today)
+        self.assertIn("高优先逾期", today)
+
+    def test_notes_recent_first_with_snippet(self):
+        notes = [
+            {"id": "n1", "title": "旧笔记", "content": "旧", "tags": [],
+             "createdAt": 1, "updatedAt": 1},
+            {"id": "n2", "title": "新笔记", "content": "新内容", "tags": ["ai"],
+             "createdAt": 2, "updatedAt": 2},
+        ]
+        text = hm.format_notes(notes)
+        self.assertLess(text.index("新笔记"), text.index("旧笔记"))
+        self.assertIn("#ai", text)
+
+    def test_overview_counts_and_truncation(self):
+        text = hm.format_overview([PROJECT], self.TODOS, [], self.EVENTS,
+                                  "2026-12-17", unread=1, max_chars=200)
+        self.assertIn("收件箱未读 1", text)
+        self.assertIn("截断", text)
+        self.assertLessEqual(len(text), 260)
+
+    def test_extract_norms_from_public_memory_readme(self):
+        projects = [{"id": "project:public-memory", "slug": "public-memory",
+                     "name": "公共记忆"}]
+        docs = [{"id": "project:public-memory:readme",
+                 "projectId": "project:public-memory", "kind": "readme",
+                 "title": "概览", "content": "# 规范 v1", "source": "muse-main",
+                 "tags": [], "createdAt": 1, "updatedAt": 1}]
+        self.assertIn("规范 v1", hm.extract_norms(projects, docs))
+        with self.assertRaises(hm.UserError):
+            hm.extract_norms([], docs)
+
+
 if __name__ == "__main__":
     unittest.main()
