@@ -1,4 +1,4 @@
-import { Flame, KeyRound, Lock, RefreshCw, Send, Trash2 } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, Flame, KeyRound, Lock, RefreshCw, Send, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import {
   burnEphemeral,
@@ -33,6 +33,8 @@ export default function EphemeralPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [revealed, setRevealed] = useState<Record<string, string>>({});
+  const [burned, setBurned] = useState<Record<string, boolean>>({});
+  const [copiedId, setCopiedId] = useState('');
   const [to, setTo] = useState('all');
   const [text, setText] = useState('');
   const [ttl, setTtl] = useState(10);
@@ -40,6 +42,7 @@ export default function EphemeralPage() {
   const [sending, setSending] = useState(false);
   const [keyInput, setKeyInput] = useState(loadEphemeralKey());
   const [keyMsg, setKeyMsg] = useState('');
+  const [showKey, setShowKey] = useState(false);
   const [deviceName, setDeviceName] = useState(loadDeviceName());
 
   const refresh = useCallback(async () => {
@@ -64,21 +67,56 @@ export default function EphemeralPage() {
   }, [refresh]);
 
   const reveal = async (item: EphemeralItem) => {
+    let plainText: string;
     try {
-      const plainText = await decryptItem(item);
-      setRevealed((prev) => ({ ...prev, [item.id]: plainText }));
-      // 阅后即焚：解密成功后立即从仓库删除
-      await burnEphemeral(loadConfig(), item.id);
-      setItems((prev) => prev.filter((i) => i.id !== item.id));
+      plainText = await decryptItem(item);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+      return;
     }
+    // 先把明文留在本页供复制，仓库条目随即焚毁；
+    // 界面内容不会自动消失，用户复制完点「关闭」才移除。
+    setRevealed((prev) => ({ ...prev, [item.id]: plainText }));
+    try {
+      await burnEphemeral(loadConfig(), item.id);
+      setBurned((prev) => ({ ...prev, [item.id]: true }));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setError(`内容已解密，但焚毁失败，条目仍在仓库中：${msg}。请点该条的「焚毁」重试。`);
+    }
+  };
+
+  const copyRevealed = async (item: EphemeralItem) => {
+    try {
+      await navigator.clipboard.writeText(revealed[item.id] ?? '');
+      setCopiedId(item.id);
+      setTimeout(() => setCopiedId((cur) => (cur === item.id ? '' : cur)), 2000);
+    } catch {
+      setError('复制失败，请手动选中内容复制');
+    }
+  };
+
+  const closeRevealed = (item: EphemeralItem) => {
+    setItems((prev) => prev.filter((i) => i.id !== item.id));
+    setRevealed((prev) => {
+      const next = { ...prev };
+      delete next[item.id];
+      return next;
+    });
+    setBurned((prev) => {
+      const next = { ...prev };
+      delete next[item.id];
+      return next;
+    });
   };
 
   const burn = async (item: EphemeralItem) => {
     try {
       await burnEphemeral(loadConfig(), item.id);
-      setItems((prev) => prev.filter((i) => i.id !== item.id));
+      setBurned((prev) => ({ ...prev, [item.id]: true }));
+      if (!revealed[item.id]) {
+        setItems((prev) => prev.filter((i) => i.id !== item.id));
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
@@ -185,7 +223,16 @@ export default function EphemeralPage() {
                     {item.from} → {item.to} · 约 {minutesLeft(item)} 分钟后过期
                   </span>
                   {revealed[item.id] && (
-                    <div className="mt-1 break-all font-mono text-base">{revealed[item.id]}</div>
+                    <>
+                      <div className="mt-1 break-all font-mono text-base select-all">
+                        {revealed[item.id]}
+                      </div>
+                      <div className="mt-1 text-xs text-zinc-500">
+                        {burned[item.id]
+                          ? '已从仓库焚毁，内容只留在这页，复制完点「关闭」消失。'
+                          : '尚未焚毁成功，复制后请点「焚毁」重试。'}
+                      </div>
+                    </>
                   )}
                 </div>
                 <div className="flex shrink-0 gap-2">
@@ -194,14 +241,36 @@ export default function EphemeralPage() {
                       查看并焚毁
                     </button>
                   )}
-                  <button
-                    type="button"
-                    className={ghostBtnCls}
-                    onClick={() => void burn(item)}
-                    aria-label="直接删除"
-                  >
-                    <Trash2 size={15} />
-                  </button>
+                  {revealed[item.id] && (
+                    <button
+                      type="button"
+                      className={ghostBtnCls}
+                      onClick={() => void copyRevealed(item)}
+                    >
+                      {copiedId === item.id ? <Check size={15} /> : <Copy size={15} />}
+                      {copiedId === item.id ? '已复制' : '复制'}
+                    </button>
+                  )}
+                  {revealed[item.id] && burned[item.id] ? (
+                    <button
+                      type="button"
+                      className={ghostBtnCls}
+                      onClick={() => closeRevealed(item)}
+                    >
+                      <X size={15} /> 关闭
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className={ghostBtnCls}
+                      onClick={() => void burn(item)}
+                      aria-label={revealed[item.id] ? '焚毁' : '直接删除'}
+                      title={revealed[item.id] ? '焚毁' : '直接删除'}
+                    >
+                      <Trash2 size={15} />
+                      {revealed[item.id] ? '焚毁' : ''}
+                    </button>
+                  )}
                 </div>
               </li>
             ))}
@@ -228,12 +297,25 @@ export default function EphemeralPage() {
             }}
           />
         </label>
-        <input
-          className={`${inputCls} mb-3 font-mono`}
-          placeholder="粘贴 base64 密钥，或点生成"
-          value={keyInput}
-          onChange={(e) => setKeyInput(e.target.value)}
-        />
+        <div className="relative mb-3">
+          <input
+            className={`${inputCls} pr-10 font-mono`}
+            type={showKey ? 'text' : 'password'}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="粘贴 base64 密钥，或点生成"
+            value={keyInput}
+            onChange={(e) => setKeyInput(e.target.value)}
+          />
+          <button
+            type="button"
+            onClick={() => setShowKey((v) => !v)}
+            title={showKey ? '隐藏密钥' : '显示密钥'}
+            className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+          >
+            {showKey ? <EyeOff size={15} /> : <Eye size={15} />}
+          </button>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
