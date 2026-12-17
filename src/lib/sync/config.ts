@@ -5,7 +5,7 @@ const META_KEY = 'workdesk-sync-meta';
 
 const DEFAULT_CONFIG: SyncConfig = {
   owner: '',
-  repo: 'workbench-data',
+  repo: '',
   branch: 'main',
   token: '',
   autoSync: true,

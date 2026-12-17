@@ -13,8 +13,8 @@ CLI 读取数据仓库位置的顺序：环境变量 → `~/.workdesk/config.jso
 
 ```bash
 # 写入本机配置（不含令牌）
-node cli/workdesk.mjs config set owner MercuryForever
-node cli/workdesk.mjs config set repo workbench-data
+node cli/workdesk.mjs config set owner your-github-username
+node cli/workdesk.mjs config set repo your-data-repo
 node cli/workdesk.mjs config set branch main
 node cli/workdesk.mjs config set agentId muse-main   # 收件箱身份（每个 agent 一个唯一 id）
 node cli/workdesk.mjs config set timezone Asia/Shanghai  # 可选，易读接口时区
@@ -114,8 +114,8 @@ node cli/workdesk.mjs done <消息id>
       "command": "node",
       "args": ["G:/gitProject/hubdesk/cli/mcp.mjs"],
       "env": {
-        "WORKDESK_OWNER": "MercuryForever",
-        "WORKDESK_REPO": "workbench-data",
+        "WORKDESK_OWNER": "your-github-username",
+        "WORKDESK_REPO": "your-data-repo",
         "WORKDESK_BRANCH": "main"
       }
     }
