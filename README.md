@@ -111,3 +111,4 @@ scripts/inline.mjs       # 构建后内联 JS/CSS 为单文件
 - [x] M3 日历、工具箱、素材库
 - [x] M4 PWA 离线、快速记录增强、导入 / 导出备份
 - [x] M5 项目记忆模块与 Agent 接入（CLI / MCP / Skill）
+- [ ] M6 Agent 互通层：共享个人记忆约定、Muse 接入、agent 收件箱与任务交接（设计稿见 [`docs/m6-agent-interop.md`](./docs/m6-agent-interop.md)）
