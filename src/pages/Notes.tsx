@@ -123,7 +123,7 @@ export default function NotesPage() {
         {selected ? (
           <NoteEditor key={selected.id} note={selected} />
         ) : (
-          <div className="flex h-full flex-col items-center justify-center gap-3 text-zinc-400">
+          <div className="flex h-full w-full flex-1 flex-col items-center justify-center gap-3 px-6 text-center text-zinc-400">
             <FileText size={32} strokeWidth={1.5} />
             <p className="text-sm">选择一篇笔记，或新建一篇</p>
           </div>
