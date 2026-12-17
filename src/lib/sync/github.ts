@@ -311,7 +311,11 @@ export class GitHubAdapter implements SyncAdapter {
     const baseCommit = await this.requestOrThrow<GitCommit>(`/git/commits/${currentBase}`);
     const tree = await this.requestOrThrow<GitObject>('/git/trees', {
       method: 'POST',
-      body: JSON.stringify({ base_tree: baseCommit.tree.sha, tree: treeEntries }),
+      // GitHub 要求 tree 条目只能带 sha 或 content 之一；content 仅本地缓存用，发送前剥掉
+      body: JSON.stringify({
+        base_tree: baseCommit.tree.sha,
+        tree: treeEntries.map(({ content: _content, ...entry }) => entry),
+      }),
     });
 
     const commit = await this.requestOrThrow<GitObject>('/git/commits', {
