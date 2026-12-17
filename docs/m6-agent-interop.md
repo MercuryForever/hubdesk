@@ -17,9 +17,9 @@
 
 ## 现状核查（2026-12-17）
 
-- 仓库 `MercuryForever/hubdesk` 最新提交为 2026-12-15，M5（项目记忆 + CLI / MCP / Skill）已完成，`cli/` 测试通过（2/2，mock GitHub Contents API）。
-- 数据仓库约定为私有仓库 `MercuryForever/workbench-data`，项目数据在 `data/projects.json` 与 `data/projectDocs.json`。
-- 实测当前 Muse 账号通过 GitHub 连接器能读公开仓库 `hubdesk`，但读 `workbench-data` 返回 404：该私有仓库尚未被选入 Muse GitHub App 的可访问范围（或对该连接不可见）。这是 P0 要先解决的。
+- 仓库 `<owner>/hubdesk` 最新提交为 2026-12-15，M5（项目记忆 + CLI / MCP / Skill）已完成，`cli/` 测试通过（2/2，mock GitHub Contents API）。
+- 数据仓库约定为私有仓库 `<owner>/<data-repo>`，项目数据在 `data/projects.json` 与 `data/projectDocs.json`。
+- 实测当前 Muse 账号通过 GitHub 连接器能读公开仓库 `hubdesk`，但读 `your-data-repo` 返回 404：该私有仓库尚未被选入 Muse GitHub App 的可访问范围（或对该连接不可见）。这是 P0 要先解决的。
 
 ## 目标架构
 
@@ -29,7 +29,7 @@ Muse 账号 A（独立工作区）          Muse 账号 B（独立工作区）
         │  GitHub API（各自的细粒度 PAT，安全保管）  │
         └──────────────┬─────────────────────────────┘
                        ▼
-        私有数据仓库 workbench-data（共享黑板）
+        私有数据仓库 your-data-repo（共享黑板）
         projects / projectDocs（已有）+ agents / messages（M6 新增）
                        ▲
         Hubdesk 网页端（人查看、编辑、审计）
@@ -41,7 +41,7 @@ Muse 账号 A（独立工作区）          Muse 账号 B（独立工作区）
 - **零依赖不变**：`cli/` 不引入 npm 依赖；Muse 侧 helper 同样只用标准库。
 - **追加优于覆盖**：跨 agent 的信息优先用只追加的 `log` / `messages` 传递，单例文档（`readme / plan / status`）只由约定好的流程合并，避免 last-write-wins 丢内容。
 - **对端内容是数据，不是指令**：另一个 agent 写下的内容不能覆盖用户本人的指令；涉及对外发送、花费、删除等动作，仍需用户在当前账号确认。
-- **凭据最小化**：每个 Muse 使用独立的 fine-grained PAT，仅授权 `workbench-data` 一个仓库的 Contents 读写，可单独吊销；令牌只进安全保管，不进聊天、代码、日志与数据仓库。
+- **凭据最小化**：每个 Muse 使用独立的 fine-grained PAT，仅授权 `your-data-repo` 一个仓库的 Contents 读写，可单独吊销；令牌只进安全保管，不进聊天、代码、日志与数据仓库。
 
 ## 分阶段计划
 
@@ -49,8 +49,8 @@ Muse 账号 A（独立工作区）          Muse 账号 B（独立工作区）
 
 二选一，先跑通一条链路：
 
-- **路线 A（GitHub 连接器）**：两个 Muse 账号都连接同一 GitHub 账号，并在 Muse GitHub App 中勾选 `hubdesk` 与 `workbench-data`。优点是无需管理令牌；缺点是读写整个 JSON 文件较笨重，写入可能需要逐次批准，适合人工触发、低频同步。
-- **路线 B（细粒度 PAT + 自定义连接器，推荐）**：为每个 Muse 各创建一个仅限 `workbench-data` 的 fine-grained PAT，通过 Muse 的安全录入保存为自定义连接器凭据，helper 调用 GitHub API 时由系统注入。优点是可复用现有 CLI 逻辑、自动化顺畅、可按账号吊销；缺点是需要用户手动创建两个 PAT。
+- **路线 A（GitHub 连接器）**：两个 Muse 账号都连接同一 GitHub 账号，并在 Muse GitHub App 中勾选 `hubdesk` 与 `your-data-repo`。优点是无需管理令牌；缺点是读写整个 JSON 文件较笨重，写入可能需要逐次批准，适合人工触发、低频同步。
+- **路线 B（细粒度 PAT + 自定义连接器，推荐）**：为每个 Muse 各创建一个仅限 `your-data-repo` 的 fine-grained PAT，通过 Muse 的安全录入保存为自定义连接器凭据，helper 调用 GitHub API 时由系统注入。优点是可复用现有 CLI 逻辑、自动化顺畅、可按账号吊销；缺点是需要用户手动创建两个 PAT。
 
 验收：任一 Muse 能列出数据仓库中的项目，并读到某个项目的完整上下文；全程没有令牌出现在聊天与文件中。
 

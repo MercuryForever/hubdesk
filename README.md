@@ -2,7 +2,7 @@
 
 面向开发者的本地优先个人工作中枢：待办、笔记、日历、项目记忆与多设备同步，人与 AI 与机器互通，部署在 GitHub Pages，所有数据默认存放在浏览器本地，可通过自己的 GitHub 私有仓库在多设备间同步。
 
-线上地址：<https://mercuryforever.github.io/hubdesk/>
+线上地址：<https://your-username.github.io/hubdesk/>
 
 ## 功能
 
@@ -50,7 +50,7 @@ npm run preview    # 预览生产构建
 
 同步基于 **GitHub 私有数据仓库**，本地优先：本地 IndexedDB 是主存储，同步在后台增量进行。
 
-1. 新建一个**私有**仓库（例如 `workbench-data`），不要复用代码仓库。
+1. 新建一个**私有**仓库（例如 `your-data-repo`），不要复用代码仓库。
 2. 创建 fine-grained PAT：Repository access 仅选择该数据仓库，权限中把 **Contents** 设为 **Read and write**。
 3. 在应用内「设置」页填写用户名、仓库名、分支与令牌，点击「保存并测试连接」。
 

@@ -272,7 +272,7 @@ export default function SettingsPage() {
                 <input
                   value={owner}
                   onChange={(e) => setOwner(e.target.value)}
-                  placeholder="例如：MercuryForever"
+                  placeholder="例如：your-github-username"
                   autoComplete="off"
                   spellCheck={false}
                   className={inputCls}
@@ -283,7 +283,7 @@ export default function SettingsPage() {
                 <input
                   value={repo}
                   onChange={(e) => setRepo(e.target.value)}
-                  placeholder="例如：workbench-data"
+                  placeholder="例如：your-data-repo"
                   autoComplete="off"
                   spellCheck={false}
                   className={inputCls}
@@ -506,7 +506,7 @@ export default function SettingsPage() {
           <ol className="list-decimal space-y-1.5 pl-5 text-xs md:text-sm">
             <li>
               新建一个<strong className="font-medium text-zinc-800 dark:text-zinc-200">私有</strong>仓库，例如{' '}
-              <code className="rounded bg-zinc-200/60 px-1 font-mono text-[11px] dark:bg-zinc-800">workbench-data</code>
+              <code className="rounded bg-zinc-200/60 px-1 font-mono text-[11px] dark:bg-zinc-800">your-data-repo</code>
               （不要用代码仓库，避免数据进入公开仓库）。
             </li>
             <li>

@@ -16,8 +16,8 @@ import { isConfigComplete, loadConfig } from '../lib/sync/config';
 
 const RECIPIENTS = [
   { value: 'all', label: '所有设备 / agent' },
-  { value: 'muse-main', label: 'LL（muse-main）' },
-  { value: 'muse-alt', label: 'FM（muse-alt）' },
+  { value: 'muse-main', label: '主 agent（muse-main）' },
+  { value: 'muse-alt', label: '副 agent（muse-alt）' },
   { value: 'web', label: '网页端（其他设备）' },
 ];
 
@@ -217,7 +217,7 @@ export default function EphemeralPage() {
           密钥只存在本设备浏览器里，不进数据仓库。所有设备与 agent 须使用同一把密钥。
         </p>
         <label className="mb-3 block text-sm">
-          <span className="mb-1 block text-zinc-500">本机设备名（发送时作为来源标识，如 REDMI K80）</span>
+          <span className="mb-1 block text-zinc-500">本机设备名（发送时作为来源标识，如 我的手机）</span>
           <input
             className={inputCls}
             placeholder="给这台设备起个名字"

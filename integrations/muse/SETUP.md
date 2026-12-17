@@ -4,7 +4,7 @@
 
 ## 前置条件
 
-- 已有 Hubdesk 私有数据仓库（如 `MercuryForever/workbench-data`），网页端可正常同步。
+- 已有 Hubdesk 私有数据仓库（如 `<owner>/<data-repo>`），网页端可正常同步。
 - 为**这个** Muse 账号单独创建一个 fine-grained PAT：
   - GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token
   - Repository access：Only select repositories，只选数据仓库
@@ -28,7 +28,7 @@
 
    ```bash
    python3 <helper-path>/hubdesk_muse.py config set owner <owner>
-   python3 <helper-path>/hubdesk_muse.py config set repo workbench-data
+   python3 <helper-path>/hubdesk_muse.py config set repo your-data-repo
    python3 <helper-path>/hubdesk_muse.py config set agent_id <agent-id>
    ```
 

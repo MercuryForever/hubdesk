@@ -80,7 +80,7 @@ def load_config() -> dict:
         file_cfg = {}
     cfg = {
         "owner": os.environ.get("HUBDESK_OWNER") or file_cfg.get("owner") or "",
-        "repo": os.environ.get("HUBDESK_REPO") or file_cfg.get("repo") or "workbench-data",
+        "repo": os.environ.get("HUBDESK_REPO") or file_cfg.get("repo") or "",
         "branch": os.environ.get("HUBDESK_BRANCH") or file_cfg.get("branch") or "main",
         "agent_id": os.environ.get("HUBDESK_AGENT_ID") or file_cfg.get("agent_id") or "",
         "credential": os.environ.get("HUBDESK_CREDENTIAL") or file_cfg.get("credential") or "custom.hubdesk-data",
@@ -89,6 +89,8 @@ def load_config() -> dict:
     }
     if not cfg["owner"]:
         raise UserError("缺少数据仓库所有者：设置 HUBDESK_OWNER 或运行 config set owner <owner>")
+    if not cfg["repo"]:
+        raise UserError("缺少数据仓库名：设置 HUBDESK_REPO 或运行 config set repo <repo>")
     return cfg
 
 
