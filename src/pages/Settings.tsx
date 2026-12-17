@@ -331,7 +331,7 @@ export default function SettingsPage() {
                 onChange={(e) => setAutoSync(e.target.checked)}
                 className="h-4 w-4 rounded border-zinc-300 accent-indigo-600"
               />
-              自动同步（修改后 2.5 秒、每分钟、启动及切回页面时自动同步）
+              自动同步（修改后 1 秒推送、每 15 秒探活远端变化、启动及切回页面时自动同步）
             </label>
 
             {formMsg && (

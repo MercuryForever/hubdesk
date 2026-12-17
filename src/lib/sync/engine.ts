@@ -187,7 +187,7 @@ export interface SyncResult {
   revision: string | null;
 }
 
-export async function syncWithAdapter(adapter: SyncAdapter, maxAttempts = 3): Promise<SyncResult> {
+export async function syncWithAdapter(adapter: SyncAdapter, maxAttempts = 5): Promise<SyncResult> {
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const local = await loadLocalSnapshot();
     const remote = await adapter.pull();
@@ -214,7 +214,11 @@ export async function syncWithAdapter(adapter: SyncAdapter, maxAttempts = 3): Pr
       return { pushed: true, revision: result.revision };
     } catch (err) {
       if (err instanceof SyncConflictError) {
-        if (attempt < maxAttempts) continue;
+        if (attempt < maxAttempts) {
+          // 多端/agent 同时写时退避重试，避免连续撞车
+          await new Promise((resolve) => setTimeout(resolve, 250 * attempt + Math.random() * 250));
+          continue;
+        }
         throw new SyncError('远程分支持续冲突，已重试多次仍未成功，请稍后再试');
       }
       throw err;

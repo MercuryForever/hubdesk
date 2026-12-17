@@ -12,6 +12,7 @@ interface SyncState {
   lastError: string | null;
   refresh: () => void;
   syncNow: () => Promise<void>;
+  probeRemote: () => Promise<void>;
 }
 
 export function syncStatusLabel(status: SyncStatus): string {
@@ -74,6 +75,20 @@ export const useSyncStore = create<SyncState>((set) => ({
       lastSyncAt: configured ? loadLastSyncAt() : null,
       lastError: null,
     });
+  },
+  probeRemote: async () => {
+    if (activeSync) return;
+    const config = loadConfig();
+    if (!isConfigComplete(config) || !config.autoSync) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    try {
+      const adapter = createAdapter(config);
+      if (adapter.probe && !(await adapter.probe())) return;
+    } catch {
+      // 探活异常不打扰用户，等下轮或完整同步
+      return;
+    }
+    await useSyncStore.getState().syncNow();
   },
   syncNow: () => {
     resyncRequested = true;
