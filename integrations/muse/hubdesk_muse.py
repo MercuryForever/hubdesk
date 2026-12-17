@@ -803,17 +803,17 @@ def cmd_log(store, cfg, args):
     return 0
 
 
-def cmd_ensure_personal_memory(store, cfg, args):
-    """Idempotently create the personal-memory project and seed singleton docs.
+def cmd_ensure_shared_memory(store, cfg, args):
+    """Idempotently create the muse-shared-memory project and seed singleton docs.
 
     Existing non-template content is never overwritten unless --force.
     """
-    slug = "personal-memory"
+    slug = "muse-shared-memory"
     projects, docs = read_snapshot(store)
     project = find_project(projects, slug)
     if not project:
-        init_args = argparse.Namespace(slug=slug, name="个人记忆",
-                                       description="跨 agent 共享的用户画像、偏好与长期记忆",
+        init_args = argparse.Namespace(slug=slug, name="Muse 私有共享记忆",
+                                       description="仅 LL/FM 两个 Muse 私有共享，其他 agent 禁止读取",
                                        repo_url="", tags="memory,shared")
         cmd_init(store, cfg, init_args)
         projects, docs = read_snapshot(store)
@@ -836,10 +836,10 @@ def cmd_ensure_personal_memory(store, cfg, args):
                and marker in (d.get("content") or "") for d in docs):
         log_args = argparse.Namespace(
             slug=slug, file=None, title="共享记忆初始化",
-            text=f"{marker} {cfg['agent_id'] or 'agent'} 初始化 personal-memory 共享记忆项目。",
+            text=f"{marker} {cfg['agent_id'] or 'agent'} 初始化 muse-shared-memory 共享记忆项目。",
             source=None)
         cmd_log(store, cfg, log_args)
-    print("personal-memory 已就绪")
+    print("muse-shared-memory 已就绪")
     return 0
 
 
@@ -1049,7 +1049,7 @@ def main(argv=None) -> int:
     p.add_argument("--tags"); p.add_argument("--note-id"); p.add_argument("--source")
     p = sub.add_parser("log"); p.add_argument("slug"); p.add_argument("text", nargs="?")
     p.add_argument("--file"); p.add_argument("--title"); p.add_argument("--source")
-    p = sub.add_parser("ensure-personal-memory")
+    p = sub.add_parser("ensure-shared-memory", aliases=["ensure-personal-memory"])
     p.add_argument("--readme-file"); p.add_argument("--plan-file"); p.add_argument("--status-file")
     p.add_argument("--force", action="store_true")
     p = sub.add_parser("agent"); p.add_argument("action", choices=["register", "list", "heartbeat"])
@@ -1097,7 +1097,8 @@ def main(argv=None) -> int:
         store = GitHubStore(cfg)
         handlers = {"list": cmd_list, "context": cmd_context, "search": cmd_search,
                     "init": cmd_init, "update": cmd_update, "log": cmd_log,
-                    "ensure-personal-memory": cmd_ensure_personal_memory,
+                    "ensure-shared-memory": cmd_ensure_shared_memory,
+                    "ensure-personal-memory": cmd_ensure_shared_memory,
                     "agent": cmd_agent, "send": cmd_send, "inbox": cmd_inbox,
                     "ack": cmd_ack, "claim": cmd_claim, "done": cmd_done,
                     "reply": cmd_reply, "overview": cmd_overview,

@@ -5,7 +5,7 @@
 ## 文件
 
 - `hubdesk_muse.py` — 零依赖 Python helper，命令与数据格式与 `cli/` 对齐
-  （`list / context / search / init / update / log / ensure-personal-memory`），
+  （`list / context / search / init / update / log / ensure-shared-memory`），
   并实现 P2 收件箱协议（`data/agents.json` + `data/messages.json`：
   `agent register|list|heartbeat`、`send`、`inbox`、`ack`、`claim`、`done`、`reply`）。
 - `SKILL.md` — 安装到每个 Muse 账号的自定义技能模板（工作协议）。
