@@ -58,10 +58,10 @@ Muse 账号 A（独立工作区）          Muse 账号 B（独立工作区）
 
 不改数据模型，先用现有项目记忆承载个人记忆：
 
-- 约定保留项目 slug `personal-memory`：`readme` 存用户画像与偏好，`plan` 存长期目标，`status` 存当前事项，`log` 只追加地记录记忆变更（带 `--source <agentId>`），`note` 存专题资料。初始内容可由任一 Muse 的记忆摘要导入生成。
+- 约定保留项目 slug `muse-shared-memory`：`readme` 存用户画像与偏好，`plan` 存长期目标，`status` 存当前事项，`log` 只追加地记录记忆变更（带 `--source <agentId>`），`note` 存专题资料。初始内容可由任一 Muse 的记忆摘要导入生成。
 - 在仓库新增 `integrations/muse/`：一份可安装到每个 Muse 账号的 Skill（工作协议）+ helper 模板 + 配置说明（`agentId`、显示名、数据仓库位置；不含令牌）。
 - 工作协议写进 Skill：
-  - 对话开始或接到相关任务时，先读 `personal-memory` 与相关项目上下文；
+  - 对话开始或接到相关任务时，先读 `muse-shared-memory` 与相关项目上下文；
   - 形成新的长期事实/偏好时，追加一条 `log` 说明变更，而不是直接改 `readme`；
   - 阶段完成时更新项目 `status` 并追加 `log`；
   - 单例文档的合并由用户指定的「主 Muse」定期整理，其他 agent 只提议、不覆盖。
