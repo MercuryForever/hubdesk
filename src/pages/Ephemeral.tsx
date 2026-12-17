@@ -1,0 +1,249 @@
+import { Flame, KeyRound, Lock, RefreshCw, Send, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  burnEphemeral,
+  decryptItem,
+  generateKey,
+  listEphemeral,
+  loadEphemeralKey,
+  saveEphemeralKey,
+  sendEphemeral,
+  type EphemeralItem,
+} from '../lib/ephemeral';
+import { isConfigComplete, loadConfig } from '../lib/sync/config';
+
+const RECIPIENTS = [
+  { value: 'all', label: '所有设备 / agent' },
+  { value: 'muse-main', label: 'LL（muse-main）' },
+  { value: 'muse-alt', label: 'FM（muse-alt）' },
+  { value: 'web', label: '网页端（其他设备）' },
+];
+
+const inputCls =
+  'w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-zinc-500 dark:border-zinc-700';
+const btnCls =
+  'inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-2 text-sm font-medium text-white transition-opacity hover:opacity-85 disabled:opacity-40 dark:bg-zinc-100 dark:text-zinc-900';
+const ghostBtnCls =
+  'inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 px-3 py-2 text-sm font-medium transition-colors hover:bg-zinc-100 disabled:opacity-40 dark:border-zinc-700 dark:hover:bg-zinc-800';
+
+export default function EphemeralPage() {
+  const [items, setItems] = useState<EphemeralItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [revealed, setRevealed] = useState<Record<string, string>>({});
+  const [to, setTo] = useState('all');
+  const [text, setText] = useState('');
+  const [ttl, setTtl] = useState(10);
+  const [plain, setPlain] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [keyInput, setKeyInput] = useState(loadEphemeralKey());
+  const [keyMsg, setKeyMsg] = useState('');
+
+  const refresh = useCallback(async () => {
+    const config = loadConfig();
+    if (!isConfigComplete(config)) {
+      setError('尚未配置数据仓库同步，请先到设置页完成配置');
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      setItems(await listEphemeral(config));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const reveal = async (item: EphemeralItem) => {
+    try {
+      const plainText = await decryptItem(item);
+      setRevealed((prev) => ({ ...prev, [item.id]: plainText }));
+      // 阅后即焚：解密成功后立即从仓库删除
+      await burnEphemeral(loadConfig(), item.id);
+      setItems((prev) => prev.filter((i) => i.id !== item.id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const burn = async (item: EphemeralItem) => {
+    try {
+      await burnEphemeral(loadConfig(), item.id);
+      setItems((prev) => prev.filter((i) => i.id !== item.id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const send = async () => {
+    if (!text.trim()) return;
+    setSending(true);
+    setError('');
+    try {
+      await sendEphemeral(loadConfig(), to, text.trim(), ttl, plain);
+      setText('');
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const minutesLeft = (item: EphemeralItem) =>
+    Math.max(0, Math.ceil((item.expiresAt - Date.now()) / 60_000));
+
+  return (
+    <div className="mx-auto w-full max-w-3xl px-4 py-6">
+      <div className="mb-1 flex items-center justify-between">
+        <h1 className="text-2xl font-bold">临时信息</h1>
+        <button type="button" className={ghostBtnCls} onClick={() => void refresh()} disabled={loading}>
+          <RefreshCw size={15} className={loading ? 'animate-spin' : ''} /> 刷新
+        </button>
+      </div>
+      <p className="mb-5 text-sm text-zinc-500">
+        跨设备 / 给 agent 传验证码等临时内容：加密条目读后立即删除，全部条目到期自动清理。
+      </p>
+
+      {error && (
+        <div className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
+          {error}
+        </div>
+      )}
+
+      <section className="mb-6 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+        <h2 className="mb-3 flex items-center gap-2 font-semibold">
+          <Send size={16} /> 发送
+        </h2>
+        <div className="mb-3 grid grid-cols-2 gap-3">
+          <label className="text-sm">
+            <span className="mb-1 block text-zinc-500">接收方</span>
+            <select className={inputCls} value={to} onChange={(e) => setTo(e.target.value)}>
+              {RECIPIENTS.map((r) => (
+                <option key={r.value} value={r.value}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm">
+            <span className="mb-1 block text-zinc-500">过期（分钟）</span>
+            <input
+              className={inputCls}
+              type="number"
+              min={1}
+              max={1440}
+              value={ttl}
+              onChange={(e) => setTtl(Number(e.target.value) || 10)}
+            />
+          </label>
+        </div>
+        <textarea
+          className={`${inputCls} mb-3 min-h-20`}
+          placeholder="要传的内容，如验证码…"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <div className="flex items-center justify-between">
+          <label className="flex items-center gap-2 text-sm text-zinc-500">
+            <input type="checkbox" checked={plain} onChange={(e) => setPlain(e.target.checked)} />
+            明文发送（不加密，会留在仓库历史里）
+          </label>
+          <button type="button" className={btnCls} onClick={() => void send()} disabled={sending || !text.trim()}>
+            <Flame size={15} /> {sending ? '发送中…' : '发送'}
+          </button>
+        </div>
+      </section>
+
+      <section className="mb-6 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+        <h2 className="mb-3 font-semibold">待读（{items.length}）</h2>
+        {items.length === 0 ? (
+          <p className="text-sm text-zinc-500">没有待读的临时信息。</p>
+        ) : (
+          <ul className="space-y-2">
+            {items.map((item) => (
+              <li
+                key={item.id}
+                className="flex items-center justify-between gap-3 rounded-lg bg-zinc-50 px-3 py-2 dark:bg-zinc-900"
+              >
+                <div className="min-w-0 text-sm">
+                  <span className="mr-2 inline-flex items-center gap-1 font-medium">
+                    {item.kind === 'secret' ? <Lock size={13} /> : <Flame size={13} />}
+                    {item.kind === 'secret' ? '加密' : '明文'}
+                  </span>
+                  <span className="text-zinc-500">
+                    {item.from} → {item.to} · 约 {minutesLeft(item)} 分钟后过期
+                  </span>
+                  {revealed[item.id] && (
+                    <div className="mt-1 break-all font-mono text-base">{revealed[item.id]}</div>
+                  )}
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  {!revealed[item.id] && (
+                    <button type="button" className={ghostBtnCls} onClick={() => void reveal(item)}>
+                      查看并焚毁
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={ghostBtnCls}
+                    onClick={() => void burn(item)}
+                    aria-label="直接删除"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+        <h2 className="mb-3 flex items-center gap-2 font-semibold">
+          <KeyRound size={16} /> 加密密钥
+        </h2>
+        <p className="mb-3 text-sm text-zinc-500">
+          密钥只存在本设备浏览器里，不进数据仓库。所有设备与 agent 须使用同一把密钥。
+        </p>
+        <input
+          className={`${inputCls} mb-3 font-mono`}
+          placeholder="粘贴 base64 密钥，或点生成"
+          value={keyInput}
+          onChange={(e) => setKeyInput(e.target.value)}
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className={btnCls}
+            onClick={() => {
+              saveEphemeralKey(keyInput.trim());
+              setKeyMsg('已保存到本设备');
+            }}
+          >
+            保存密钥
+          </button>
+          <button
+            type="button"
+            className={ghostBtnCls}
+            onClick={() => {
+              const key = generateKey();
+              setKeyInput(key);
+              saveEphemeralKey(key);
+              setKeyMsg('已生成并保存，请把这串密钥分发到其他设备/agent');
+            }}
+          >
+            生成新密钥
+          </button>
+          {keyMsg && <span className="text-sm text-zinc-500">{keyMsg}</span>}
+        </div>
+      </section>
+    </div>
+  );
+}

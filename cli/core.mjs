@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
@@ -8,6 +8,7 @@ export const PROJECTS_PATH = 'data/projects.json';
 export const DOCS_PATH = 'data/projectDocs.json';
 export const AGENTS_PATH = 'data/agents.json';
 export const MESSAGES_PATH = 'data/messages.json';
+export const EPHEMERAL_PATH = 'data/ephemeral.json';
 export const COLLECTION_PATHS = {
   todos: 'data/todos.json',
   notes: 'data/notes.json',
@@ -58,7 +59,7 @@ function readConfigFile() {
 export function saveConfigValues(values) {
   const file = readConfigFile();
   const next = { ...file };
-  for (const key of ['owner', 'repo', 'branch', 'agentId', 'timezone']) {
+  for (const key of ['owner', 'repo', 'branch', 'agentId', 'timezone', 'ephemeralKey']) {
     if (values[key] !== undefined) next[key] = values[key];
   }
   const path = configPath();
@@ -102,7 +103,8 @@ export function resolveConfig() {
       '缺少 GitHub 令牌。请设置 WORKDESK_TOKEN（推荐）、登录 gh CLI，或把 token 写入 ~/.workdesk/config.json',
     );
   }
-  return { owner, repo, branch, token, tokenSource: source, apiBase, agentId, timezone };
+  const ephemeralKey = process.env.WORKDESK_EPHEMERAL_KEY || file.ephemeralKey || '';
+  return { owner, repo, branch, token, tokenSource: source, apiBase, agentId, timezone, ephemeralKey };
 }
 
 export function describeConfig() {
@@ -1084,4 +1086,79 @@ export async function getEvents(store, config = {}, { days = 7, from, limit = 20
 export async function getNorms(store) {
   const { projects, docs } = await readSnapshot(store);
   return extractNorms(projects, docs);
+}
+
+// --- 临时信息 / 阅后即焚（ephemeral） ---
+// note 明文、secret 为 AES-256-GCM 密文（payload = base64(密文+tag)）；密钥只存本地配置。
+
+function ephemeralKeyBytes(config) {
+  const raw = String(config.ephemeralKey || '').trim();
+  if (!raw) throw new UserError('未配置临时信息密钥：运行 workdesk secret keygen 生成，或 secret set-key <base64密钥> 导入');
+  const key = Buffer.from(raw, 'base64');
+  if (key.length !== 32) throw new UserError('临时信息密钥须为 32 字节（base64 编码）');
+  return key;
+}
+
+export function purgeExpiredEphemeral(items, ts = Date.now()) {
+  return items.filter((i) => Number(i.expiresAt || 0) > ts);
+}
+
+export async function sendEphemeral(store, config, { to, text, ttlMinutes = 10, plain = false } = {}) {
+  if (!to || !text) throw new UserError('用法：secret send <接收方> <内容> [--ttl 分钟] [--plain]');
+  const ts = Date.now();
+  const item = {
+    id: randomUUID(),
+    from: config.agentId || 'cli',
+    to,
+    kind: plain ? 'note' : 'secret',
+    createdAt: ts,
+    expiresAt: ts + Math.max(1, ttlMinutes) * 60_000,
+  };
+  if (plain) {
+    item.payload = text;
+  } else {
+    const iv = randomBytes(12);
+    const cipher = createCipheriv('aes-256-gcm', ephemeralKeyBytes(config), iv);
+    const ct = Buffer.concat([cipher.update(text, 'utf8'), cipher.final()]);
+    item.iv = iv.toString('base64');
+    item.payload = Buffer.concat([ct, cipher.getAuthTag()]).toString('base64');
+  }
+  await store.updateJson(EPHEMERAL_PATH, (data) => ({
+    ...data,
+    items: [...purgeExpiredEphemeral(data.items, ts), item],
+  }), 'ephemeral: send');
+  return item;
+}
+
+export async function listEphemeral(store, config, { all = false } = {}) {
+  const { data } = await store.readJson(EPHEMERAL_PATH);
+  return purgeExpiredEphemeral(data.items).filter(
+    (i) => all || i.to === config.agentId || i.to === 'all',
+  );
+}
+
+export async function readEphemeral(store, config, id) {
+  const { data } = await store.readJson(EPHEMERAL_PATH);
+  const item = data.items.find((i) => i.id === id);
+  if (!item || Number(item.expiresAt || 0) <= Date.now()) {
+    throw new UserError('该临时信息不存在或已过期');
+  }
+  let text;
+  if (item.kind === 'secret') {
+    const raw = Buffer.from(item.payload, 'base64');
+    const decipher = createDecipheriv('aes-256-gcm', ephemeralKeyBytes(config), Buffer.from(item.iv, 'base64'));
+    decipher.setAuthTag(raw.subarray(raw.length - 16));
+    try {
+      text = Buffer.concat([decipher.update(raw.subarray(0, raw.length - 16)), decipher.final()]).toString('utf8');
+    } catch {
+      throw new UserError('解密失败：密钥不正确或密文已损坏');
+    }
+  } else {
+    text = item.payload || '';
+  }
+  await store.updateJson(EPHEMERAL_PATH, (data2) => ({
+    ...data2,
+    items: purgeExpiredEphemeral(data2.items).filter((i) => i.id !== id),
+  }), 'ephemeral: burn after read');
+  return text;
 }

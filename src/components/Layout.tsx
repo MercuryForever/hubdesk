@@ -7,6 +7,7 @@ import {
   CloudOff,
   Command,
   FileText,
+  Flame,
   FolderKanban,
   Keyboard,
   Library,
@@ -64,6 +65,7 @@ const navItems = [
   { to: '/toolbox', label: '工具箱', short: '工具', icon: Wrench },
   { to: '/assets', label: '素材库', short: '素材', icon: Library },
   { to: '/agents', label: 'Agents', short: 'Agents', icon: Bot },
+  { to: '/ephemeral', label: '临时信息', short: '临时', icon: Flame },
   { to: '/settings', label: '设置', short: '设置', icon: Settings },
 ];
 
@@ -122,6 +124,7 @@ export default function Layout() {
           k: '/toolbox',
           a: '/assets',
           e: '/agents',
+          f: '/ephemeral',
           s: '/settings',
         };
         const dest = map[e.key.toLowerCase()];

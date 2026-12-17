@@ -25,6 +25,7 @@ import base64
 import json
 import os
 import re
+import secrets as _secrets
 import sys
 import time
 import urllib.error
@@ -41,6 +42,7 @@ PROJECTS_PATH = "data/projects.json"
 DOCS_PATH = "data/projectDocs.json"
 AGENTS_PATH = "data/agents.json"
 MESSAGES_PATH = "data/messages.json"
+EPHEMERAL_PATH = "data/ephemeral.json"
 COLLECTION_PATHS = {
     "todos": "data/todos.json",
     "notes": "data/notes.json",
@@ -83,6 +85,7 @@ def load_config() -> dict:
         "agent_id": os.environ.get("HUBDESK_AGENT_ID") or file_cfg.get("agent_id") or "",
         "credential": os.environ.get("HUBDESK_CREDENTIAL") or file_cfg.get("credential") or "custom.hubdesk-data",
         "timezone": os.environ.get("HUBDESK_TIMEZONE") or file_cfg.get("timezone") or "",
+        "ephemeral_key": os.environ.get("HUBDESK_EPHEMERAL_KEY") or file_cfg.get("ephemeral_key") or "",
     }
     if not cfg["owner"]:
         raise UserError("缺少数据仓库所有者：设置 HUBDESK_OWNER 或运行 config set owner <owner>")
@@ -96,7 +99,7 @@ def save_config(values: dict) -> dict:
         current = json.loads(path.read_text(encoding="utf-8"))
     except Exception:
         current = {}
-    for key in ("owner", "repo", "branch", "agent_id", "credential", "timezone"):
+    for key in ("owner", "repo", "branch", "agent_id", "credential", "timezone", "ephemeral_key"):
         if values.get(key) is not None:
             current[key] = values[key]
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -1031,6 +1034,245 @@ def cmd_norms(store, cfg, args):
     return 0
 
 
+
+# --- 临时信息 / 阅后即焚（ephemeral） ---
+# 明文 note 与 AES-256-GCM 加密 secret 共用 data/ephemeral.json；条目带过期时间，
+# 读取 secret 后立即删除，过期条目由任意一端顺手清理。密钥只存本地配置，不进仓库。
+def _gf_mul(a: int, b: int) -> int:
+    p = 0
+    for _ in range(8):
+        if b & 1:
+            p ^= a
+        hi = a & 0x80
+        a = (a << 1) & 0xFF
+        if hi:
+            a ^= 0x1B
+        b >>= 1
+    return p
+
+
+def _build_sbox() -> list[int]:
+    sbox = []
+    for i in range(256):
+        inv = 0
+        if i:
+            # i^254 = i^-1 in GF(2^8)
+            inv = 1
+            base, exp = i, 254
+            while exp:
+                if exp & 1:
+                    inv = _gf_mul(inv, base)
+                base = _gf_mul(base, base)
+                exp >>= 1
+        s = inv
+        for shift in (1, 2, 3, 4):
+            s ^= ((inv << shift) | (inv >> (8 - shift))) & 0xFF
+        sbox.append((s ^ 0x63) & 0xFF)
+    return sbox
+
+
+_SBOX = _build_sbox()
+_RCON = [0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40]
+
+
+def _expand_key(key: bytes) -> list[list[int]]:
+    """AES-256: Nk=8, Nr=14, 返回 15 组轮密钥（每组 16 字节列优先）。"""
+    words = [list(key[i:i + 4]) for i in range(0, 32, 4)]
+    for i in range(8, 60):
+        temp = list(words[i - 1])
+        if i % 8 == 0:
+            temp = [_SBOX[temp[1]] ^ _RCON[i // 8 - 1], _SBOX[temp[2]], _SBOX[temp[3]], _SBOX[temp[0]]]
+        elif i % 8 == 4:
+            temp = [_SBOX[b] for b in temp]
+        words.append([words[i - 8][j] ^ temp[j] for j in range(4)])
+    return [[b for word in words[r * 4:(r + 1) * 4] for b in word] for r in range(15)]
+
+
+def _encrypt_block(round_keys: list[list[int]], block: bytes) -> bytes:
+    state = [block[i] ^ round_keys[0][i] for i in range(16)]
+    for rnd in range(1, 15):
+        state = [_SBOX[b] for b in state]
+        # ShiftRows: state 按列优先，行 r 左移 r
+        state = [state[(c * 4 + ((r + c) % 4))] if False else state[((c + r) % 4) * 4 + r]
+                 for c in range(4) for r in range(4)]
+        if rnd < 14:
+            mixed = [0] * 16
+            for c in range(4):
+                a = state[c * 4:(c + 1) * 4]
+                mixed[c * 4 + 0] = _gf_mul(a[0], 2) ^ _gf_mul(a[1], 3) ^ a[2] ^ a[3]
+                mixed[c * 4 + 1] = a[0] ^ _gf_mul(a[1], 2) ^ _gf_mul(a[2], 3) ^ a[3]
+                mixed[c * 4 + 2] = a[0] ^ a[1] ^ _gf_mul(a[2], 2) ^ _gf_mul(a[3], 3)
+                mixed[c * 4 + 3] = _gf_mul(a[0], 3) ^ a[1] ^ a[2] ^ _gf_mul(a[3], 2)
+            state = mixed
+        state = [state[i] ^ round_keys[rnd][i] for i in range(16)]
+    return bytes(state)
+
+
+def _ghash(h: bytes, data: bytes) -> bytes:
+    def mul(x: int, y: int) -> int:
+        z = 0
+        v = y
+        for i in range(128):
+            if (x >> (127 - i)) & 1:
+                z ^= v
+            if v & 1:
+                v = (v >> 1) ^ (0xE1000000000000000000000000000000)
+            else:
+                v >>= 1
+        return z
+
+    h_int = int.from_bytes(h, "big")
+    y = 0
+    for i in range(0, len(data), 16):
+        block = data[i:i + 16].ljust(16, b"\x00")
+        y = mul(y ^ int.from_bytes(block, "big"), h_int)
+    return y.to_bytes(16, "big")
+
+
+def _ctr_crypt(round_keys, j0: bytes, data: bytes) -> bytes:
+    out = bytearray()
+    counter = int.from_bytes(j0, "big")
+    for i in range(0, len(data), 16):
+        counter = (counter & ~0xFFFFFFFF) | ((counter + 1) & 0xFFFFFFFF)
+        keystream = _encrypt_block(round_keys, counter.to_bytes(16, "big"))
+        chunk = data[i:i + 16]
+        out.extend(chunk[j] ^ keystream[j] for j in range(len(chunk)))
+    return bytes(out)
+
+
+def aes_gcm_encrypt(key: bytes, iv: bytes, plaintext: bytes) -> tuple[bytes, bytes]:
+    """返回 (密文, 16 字节 tag)。iv 须为 12 字节。"""
+    round_keys = _expand_key(key)
+    h = _encrypt_block(round_keys, bytes(16))
+    j0 = iv + b"\x00\x00\x00\x01"
+    ciphertext = _ctr_crypt(round_keys, j0, plaintext)
+    lengths = (0).to_bytes(8, "big") + (len(ciphertext) * 8).to_bytes(8, "big")
+    padded = ciphertext + bytes((-len(ciphertext)) % 16)
+    s = _ghash(h, padded + lengths)
+    tag = bytes(a ^ b for a, b in zip(s, _encrypt_block(round_keys, j0)))
+    return ciphertext, tag
+
+
+def aes_gcm_decrypt(key: bytes, iv: bytes, ciphertext: bytes, tag: bytes) -> bytes:
+    round_keys = _expand_key(key)
+    h = _encrypt_block(round_keys, bytes(16))
+    j0 = iv + b"\x00\x00\x00\x01"
+    lengths = (0).to_bytes(8, "big") + (len(ciphertext) * 8).to_bytes(8, "big")
+    padded = ciphertext + bytes((-len(ciphertext)) % 16)
+    s = _ghash(h, padded + lengths)
+    expected = bytes(a ^ b for a, b in zip(s, _encrypt_block(round_keys, j0)))
+    if expected != tag:
+        raise ValueError("解密失败：密钥不正确或密文已损坏")
+    return _ctr_crypt(round_keys, j0, ciphertext)
+
+
+def _ephemeral_key(cfg: dict) -> bytes:
+    raw = (cfg.get("ephemeral_key") or "").strip()
+    if not raw:
+        raise UserError("未配置临时信息密钥：运行 secret keygen 生成，或 secret set-key <base64密钥> 导入")
+    try:
+        key = base64.b64decode(raw)
+    except Exception as exc:
+        raise UserError("临时信息密钥不是有效的 base64") from exc
+    if len(key) != 32:
+        raise UserError("临时信息密钥须为 32 字节（base64 编码）")
+    return key
+
+
+def _purge_expired(items: list, ts: int) -> list:
+    return [i for i in items if int(i.get("expiresAt") or 0) > ts]
+
+
+def cmd_secret(store, cfg, args):
+    action = args.action
+    if action == "keygen":
+        key = base64.b64encode(_secrets.token_bytes(32)).decode()
+        save_config({"ephemeral_key": key})
+        print("已生成并保存临时信息密钥。请把下面这串分发到其他设备/agent（只此一次显示）：")
+        print(key)
+        return 0
+    if action == "set-key":
+        args.value = args.value or args.to
+        if not args.value:
+            raise UserError("用法：secret set-key <base64密钥>")
+        save_config({"ephemeral_key": args.value.strip()})
+        _ephemeral_key({**cfg, "ephemeral_key": args.value.strip()})
+        print("已保存临时信息密钥")
+        return 0
+    if action == "send":
+        if not args.to or not args.text:
+            raise UserError("用法：secret send <接收方> <内容> [--ttl 分钟] [--plain]")
+        ts = now_ms()
+        item = {
+            "id": str(uuid.uuid4()),
+            "from": cfg.get("agent_id") or "unknown",
+            "to": args.to,
+            "kind": "note" if args.plain else "secret",
+            "createdAt": ts,
+            "expiresAt": ts + max(1, args.ttl) * 60_000,
+        }
+        if args.plain:
+            item["payload"] = args.text
+        else:
+            iv = _secrets.token_bytes(12)
+            ct, tag = aes_gcm_encrypt(_ephemeral_key(cfg), iv, args.text.encode("utf-8"))
+            item["iv"] = base64.b64encode(iv).decode()
+            item["payload"] = base64.b64encode(ct + tag).decode()
+
+        def mutate(data):
+            return {**data, "items": [*_purge_expired(data["items"], ts), item]}
+
+        store.update_json(EPHEMERAL_PATH, mutate, "ephemeral: send")
+        print(f"已发送{'临时信息' if args.plain else '加密信息'}给 {args.to}，{args.ttl} 分钟后过期，id {item['id']}")
+        return 0
+    if action == "list":
+        data, _ = store.read_json(EPHEMERAL_PATH)
+        ts = now_ms()
+        items = [i for i in _purge_expired(data["items"], ts)
+                 if args.all or i.get("to") in (cfg.get("agent_id"), "all")]
+        if not items:
+            print("没有待读的临时信息")
+            return 0
+        for i in items:
+            mins = max(0, (int(i["expiresAt"]) - ts) // 60_000)
+            print(f"- {i['id']} [{i.get('kind')}] 来自 {i.get('from')} → {i.get('to')}，约 {mins} 分钟后过期")
+        return 0
+    if action == "read":
+        args.value = args.value or args.to
+        if not args.value:
+            raise UserError("用法：secret read <id>（读取后立即删除）")
+        data, _ = store.read_json(EPHEMERAL_PATH)
+        ts = now_ms()
+        item = next((i for i in data["items"] if i.get("id") == args.value), None)
+        if not item or int(item.get("expiresAt") or 0) <= ts:
+            raise UserError("该临时信息不存在或已过期")
+        if item.get("kind") == "secret":
+            raw = base64.b64decode(item["payload"])
+            try:
+                text = aes_gcm_decrypt(_ephemeral_key(cfg), base64.b64decode(item["iv"]),
+                                       raw[:-16], raw[-16:]).decode("utf-8")
+            except ValueError as exc:
+                raise UserError(str(exc)) from exc
+        else:
+            text = item.get("payload") or ""
+
+        def mutate(data2):
+            return {**data2, "items": [i for i in _purge_expired(data2["items"], ts)
+                                       if i.get("id") != args.value]}
+
+        store.update_json(EPHEMERAL_PATH, mutate, "ephemeral: burn after read")
+        print(text)
+        return 0
+    if action == "purge":
+        ts = now_ms()
+        store.update_json(EPHEMERAL_PATH,
+                          lambda d: {**d, "items": _purge_expired(d["items"], ts)},
+                          "ephemeral: purge expired")
+        print("已清理过期临时信息")
+        return 0
+    raise UserError(f"未知 secret 操作：{action}")
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="hubdesk_muse", description="Hubdesk 共享记忆 helper（Muse 版）")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1079,6 +1321,13 @@ def main(argv=None) -> int:
     p.add_argument("--from", dest="from_date"); p.add_argument("--limit", type=int, default=20)
     p.add_argument("--json", action="store_true")
     sub.add_parser("norms")
+    p = sub.add_parser("secret")
+    p.add_argument("action", choices=["keygen", "set-key", "send", "list", "read", "purge"])
+    p.add_argument("to", nargs="?"); p.add_argument("text", nargs="?")
+    p.add_argument("--value", dest="value")
+    p.add_argument("--ttl", type=int, default=10)
+    p.add_argument("--plain", action="store_true")
+    p.add_argument("--all", action="store_true")
 
     args = parser.parse_args(argv)
     try:
@@ -1103,7 +1352,7 @@ def main(argv=None) -> int:
                     "ack": cmd_ack, "claim": cmd_claim, "done": cmd_done,
                     "reply": cmd_reply, "overview": cmd_overview,
                     "today": cmd_today, "todos": cmd_todos, "notes": cmd_notes,
-                    "events": cmd_events, "norms": cmd_norms}
+                    "events": cmd_events, "norms": cmd_norms, "secret": cmd_secret}
         return handlers[args.command](store, cfg, args)
     except UserError as err:
         print(f"错误：{err}", file=sys.stderr)
