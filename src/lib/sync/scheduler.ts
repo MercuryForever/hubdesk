@@ -3,8 +3,9 @@ import { db } from '../db';
 import { isConfigComplete, loadConfig } from './config';
 import { isNotifySuppressed, notifyLocalChange, onLocalChange } from './events';
 
-const CHANGE_DEBOUNCE_MS = 2500;
-const PERIODIC_SYNC_MS = 60_000;
+const CHANGE_DEBOUNCE_MS = 1000;
+const PROBE_INTERVAL_MS = 15_000;
+const FULL_SYNC_INTERVAL_MS = 5 * 60_000;
 const STARTUP_SYNC_DELAY_MS = 600;
 
 let hooksRegistered = false;
@@ -80,9 +81,13 @@ export function startAutoSync(): () => void {
   window.addEventListener('offline', onOffline);
   document.addEventListener('visibilitychange', onVisibilityChange);
 
+  // 跨设备感知：每 15 秒 ETag 探活，远端有新版本才完整同步；每 5 分钟兜底全量同步
+  const probeInterval = window.setInterval(() => {
+    if (document.visibilityState === 'visible') void useSyncStore.getState().probeRemote();
+  }, PROBE_INTERVAL_MS);
   const interval = window.setInterval(() => {
     if (document.visibilityState === 'visible') triggerAutoSync();
-  }, PERIODIC_SYNC_MS);
+  }, FULL_SYNC_INTERVAL_MS);
 
   let startupTimer: number | undefined;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -95,6 +100,7 @@ export function startAutoSync(): () => void {
     window.clearTimeout(changeTimer);
     window.clearTimeout(startupTimer);
     window.clearInterval(interval);
+    window.clearInterval(probeInterval);
     unsubscribeChange();
     window.removeEventListener('online', onOnline);
     window.removeEventListener('offline', onOffline);

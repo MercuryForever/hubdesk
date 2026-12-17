@@ -34,6 +34,8 @@ export interface SyncAdapter {
   readonly id: string;
   verify(): Promise<RepoInfo>;
   pull(): Promise<PullResult>;
+  /** 轻量探活：远端是否有新版本。返回 false 表示无变化，可跳过完整同步。 */
+  probe?(): Promise<boolean>;
   push(snapshot: DataSnapshot, baseRevision: string | null): Promise<{ revision: string }>;
 }
 

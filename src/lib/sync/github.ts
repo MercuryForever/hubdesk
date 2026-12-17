@@ -85,6 +85,11 @@ function utf8ToBase64(str: string): string {
   return btoa(binary);
 }
 
+// 会话内缓存：文件内容按 blob SHA 复用，拉取只下变化文件、推送只传变化文件，
+// 缩短单次同步窗口，也降低多端同时写时的冲突概率。
+const blobCache = new Map<string, { sha: string; content: string }>();
+const lastKnownRevision = new Map<string, string>();
+
 export class GitHubAdapter implements SyncAdapter {
   readonly id = 'github';
   private readonly owner: string;
@@ -162,6 +167,45 @@ export class GitHubAdapter implements SyncAdapter {
     return { fullName: repo.full_name, private: repo.private, defaultBranch: repo.default_branch };
   }
 
+  private cacheKey(path: string): string {
+    return `${this.owner}/${this.repo}@${this.branch}:${path}`;
+  }
+
+  /** ETag 条件请求探活远端 ref：无变化时 304 返回，不占 API 配额。 */
+  async probe(): Promise<boolean> {
+    const key = this.cacheKey('__ref_etag__');
+    const etag = (() => {
+      try { return localStorage.getItem(key); } catch { return null; }
+    })();
+    let res: Response;
+    try {
+      res = await fetch(
+        `https://api.github.com/repos/${encodeURIComponent(this.owner)}/${encodeURIComponent(this.repo)}/git/ref/heads/${encodeRef(this.branch)}`,
+        {
+          headers: {
+            Accept: 'application/vnd.github+json',
+            Authorization: `Bearer ${this.token}`,
+            'X-GitHub-Api-Version': '2022-11-28',
+            ...(etag ? { 'If-None-Match': etag } : {}),
+          },
+          signal: AbortSignal.timeout(15000),
+        },
+      );
+    } catch {
+      return true; // 探活失败时走完整同步，由同步流程报错
+    }
+    if (res.status === 304) return false;
+    if (!res.ok) return true;
+    const newEtag = res.headers.get('etag');
+    if (newEtag) {
+      try { localStorage.setItem(key, newEtag); } catch { /* ignore */ }
+    }
+    const data = (await res.json().catch(() => null)) as GitRef | null;
+    const sha = data?.object?.sha;
+    if (!sha) return true;
+    return lastKnownRevision.get(this.cacheKey('__revision__')) !== sha;
+  }
+
   async pull(): Promise<PullResult> {
     let ref: GitRef;
     try {
@@ -185,14 +229,23 @@ export class GitHubAdapter implements SyncAdapter {
       ALL_DATA_PATHS.map(async (path) => {
         const sha = entryByPath.get(path);
         if (!sha) {
+          blobCache.delete(this.cacheKey(path));
           files[path] = null;
           return;
         }
+        const cached = blobCache.get(this.cacheKey(path));
+        if (cached && cached.sha === sha) {
+          files[path] = cached.content;
+          return;
+        }
         const blob = await this.requestOrThrow<GitBlob>(`/git/blobs/${sha}`);
-        files[path] = blob.encoding === 'base64' ? base64ToUtf8(blob.content) : blob.content;
+        const content = blob.encoding === 'base64' ? base64ToUtf8(blob.content) : blob.content;
+        blobCache.set(this.cacheKey(path), { sha, content });
+        files[path] = content;
       }),
     );
 
+    lastKnownRevision.set(this.cacheKey('__revision__'), revision);
     return { revision, snapshot: deserializeSnapshot(files) };
   }
 
@@ -240,13 +293,18 @@ export class GitHubAdapter implements SyncAdapter {
     const files = serializeSnapshot(snapshot);
     // 空仓库无法直接使用 Git Data API（创建 blob 会返回 409），先用 Contents API 创建首个提交
     const currentBase = baseRevision ?? (await this.initializeEmptyRepo(files[DATA_FILES.todos]));
+    // 只上传内容变化的文件；未变化的由 base_tree 保留
+    const changed = Object.entries(files).filter(
+      ([path, content]) => blobCache.get(this.cacheKey(path))?.content !== content,
+    );
+    if (changed.length === 0) return { revision: currentBase };
     const treeEntries = await Promise.all(
-      Object.entries(files).map(async ([path, content]) => {
+      changed.map(async ([path, content]) => {
         const blob = await this.requestOrThrow<GitObject>('/git/blobs', {
           method: 'POST',
           body: JSON.stringify({ content, encoding: 'utf-8' }),
         });
-        return { path, mode: '100644', type: 'blob', sha: blob.sha };
+        return { path, mode: '100644', type: 'blob', sha: blob.sha, content };
       }),
     );
 
@@ -278,6 +336,10 @@ export class GitHubAdapter implements SyncAdapter {
       throw err;
     }
 
+    for (const entry of treeEntries) {
+      blobCache.set(this.cacheKey(entry.path), { sha: entry.sha, content: entry.content });
+    }
+    lastKnownRevision.set(this.cacheKey('__revision__'), commit.sha);
     return { revision: commit.sha };
   }
 }
