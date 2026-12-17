@@ -193,5 +193,26 @@ class ReadableViewTests(unittest.TestCase):
             hm.extract_norms([], docs)
 
 
+class EphemeralCryptoTest(unittest.TestCase):
+    def test_aes_gcm_matches_node_vector(self):
+        # Node crypto aes-256-gcm 向量：key=0x07*32, iv=0x03*12
+        import base64
+        ct, tag = hm.aes_gcm_encrypt(bytes([7]) * 32, bytes([3]) * 12,
+                                     "hello 验证码 123456".encode())
+        self.assertEqual(base64.b64encode(ct).decode(), "TZvPbzUIt+j2qOzdDPd+LNwO09uBow==")
+        self.assertEqual(base64.b64encode(tag).decode(), "C4NHFVBY4TKulgG6iCNlNQ==")
+        self.assertEqual(hm.aes_gcm_decrypt(bytes([7]) * 32, bytes([3]) * 12, ct, tag).decode(),
+                         "hello 验证码 123456")
+
+    def test_aes_gcm_wrong_key_rejected(self):
+        ct, tag = hm.aes_gcm_encrypt(bytes(32), bytes(12), b"secret")
+        with self.assertRaises(ValueError):
+            hm.aes_gcm_decrypt(bytes([1]) * 32, bytes(12), ct, tag)
+
+    def test_purge_expired(self):
+        items = [{"id": "a", "expiresAt": 100}, {"id": "b", "expiresAt": 200}]
+        self.assertEqual([i["id"] for i in hm._purge_expired(items, 150)], ["b"])
+
+
 if __name__ == "__main__":
     unittest.main()

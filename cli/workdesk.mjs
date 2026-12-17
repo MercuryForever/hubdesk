@@ -25,6 +25,9 @@ import {
   inferKindFromFilename,
   initProject,
   listAgents,
+  listEphemeral,
+  readEphemeral,
+  sendEphemeral,
   listProjects,
   parseTags,
   readTextFile,
@@ -38,7 +41,7 @@ import {
 } from './core.mjs';
 
 const VERSION = '0.1.0';
-const BOOLEAN_FLAGS = new Set(['json', 'help', 'version', 'all', 'unread']);
+const BOOLEAN_FLAGS = new Set(['json', 'help', 'version', 'all', 'unread', 'plain']);
 
 const HELP = `Hubdesk CLI ${VERSION} — 让 agent 读写工作台里的项目记忆
 
@@ -58,6 +61,7 @@ const HELP = `Hubdesk CLI ${VERSION} — 让 agent 读写工作台里的项目�
   workdesk notes [--limit 10] [--json]
   workdesk events [--days 7] [--from YYYY-MM-DD] [--limit 20] [--json]
   workdesk norms
+  workdesk secret keygen | set-key <base64密钥> | send <接收方> <内容> [--ttl 分钟] [--plain] | list [--all] | read <id>
   workdesk agent register [--name ...] [--kind muse] [--capabilities a,b]
   workdesk agent list
   workdesk agent heartbeat
@@ -413,6 +417,48 @@ async function main() {
     });
     console.log(`已回复 ${msg.to}，消息 id ${msg.id}`);
     return;
+  }
+
+  if (command === 'secret') {
+    const action = requirePositional(positional, 0, 'secret 子命令（keygen / set-key / send / list / read）');
+    if (action === 'keygen') {
+      const { randomBytes } = await import('node:crypto');
+      const key = randomBytes(32).toString('base64');
+      saveConfigValues({ ephemeralKey: key });
+      console.log('已生成并保存临时信息密钥。请把下面这串分发到其他设备/agent（只此一次显示）：');
+      console.log(key);
+      return;
+    }
+    if (action === 'set-key') {
+      const key = requirePositional(positional, 1, 'base64 密钥');
+      saveConfigValues({ ephemeralKey: key });
+      console.log('已保存临时信息密钥');
+      return;
+    }
+    if (action === 'send') {
+      const to = requirePositional(positional, 1, '接收方');
+      const text = positional.slice(2).join(' ').trim();
+      const item = await sendEphemeral(store, config, {
+        to, text, ttlMinutes: numFlag(flags.ttl, 10), plain: Boolean(flags.plain),
+      });
+      console.log(`已发送给 ${to}，id ${item.id}`);
+      return;
+    }
+    if (action === 'list') {
+      const items = await listEphemeral(store, config, { all: Boolean(flags.all) });
+      if (items.length === 0) console.log('没有待读的临时信息');
+      for (const i of items) {
+        const mins = Math.max(0, Math.floor((i.expiresAt - Date.now()) / 60_000));
+        console.log(`- ${i.id} [${i.kind}] ${i.from} → ${i.to}，约 ${mins} 分钟后过期`);
+      }
+      return;
+    }
+    if (action === 'read') {
+      const id = requirePositional(positional, 1, '临时信息 id');
+      console.log(await readEphemeral(store, config, id));
+      return;
+    }
+    throw new UserError('未知 secret 子命令，请使用 keygen / set-key / send / list / read');
   }
 
   throw new UserError(`未知命令：${command}。运行 workdesk --help 查看用法`);
