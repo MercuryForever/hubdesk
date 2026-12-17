@@ -2,31 +2,49 @@
 import { basename } from 'node:path';
 import {
   UserError,
+  ackMessage,
   addLog,
   buildContextText,
+  claimMessage,
   createStore,
   describeConfig,
+  doneMessage,
+  formatAgentList,
+  formatMessage,
   formatProjectList,
   formatSearchResults,
   getContext,
+  getEvents,
+  getInbox,
+  getNorms,
+  getNotes,
+  getOverview,
+  getToday,
+  getTodos,
+  heartbeatAgent,
   inferKindFromFilename,
   initProject,
+  listAgents,
   listProjects,
   parseTags,
   readTextFile,
+  registerAgent,
+  replyMessage,
+  resolveConfig,
   saveConfigValues,
   searchWorkbench,
+  sendMessage,
   updateDoc,
 } from './core.mjs';
 
 const VERSION = '0.1.0';
-const BOOLEAN_FLAGS = new Set(['json', 'help', 'version']);
+const BOOLEAN_FLAGS = new Set(['json', 'help', 'version', 'all', 'unread']);
 
 const HELP = `Hubdesk CLI ${VERSION} — 让 agent 读写工作台里的项目记忆
 
 用法：
   workdesk config show
-  workdesk config set <owner|repo|branch> <value>
+  workdesk config set <owner|repo|branch|agentId|timezone> <value>
   workdesk list [--json]
   workdesk init <slug> --name <名称> [--description ...] [--repo-url ...] [--tags a,b]
   workdesk context <slug> [--json] [--logs 8]
@@ -34,11 +52,28 @@ const HELP = `Hubdesk CLI ${VERSION} — 让 agent 读写工作台里的项目�
   workdesk update <slug> --kind <readme|plan|status|note> (--file <路径> | --content <文本>) [--title ...] [--tags a,b] [--source ...] [--note-id ...]
   workdesk upload <slug> <文件> [--kind <类型>] [--title ...] [--tags a,b] [--source ...]
   workdesk log <slug> <进展内容> [--source ...] 或 workdesk log <slug> --file <路径> [--source ...]
+  workdesk overview [--max-chars 4000] [--json]
+  workdesk today [--limit 20]
+  workdesk todos [--limit 20] [--all] [--json]
+  workdesk notes [--limit 10] [--json]
+  workdesk events [--days 7] [--from YYYY-MM-DD] [--limit 20] [--json]
+  workdesk norms
+  workdesk agent register [--name ...] [--kind muse] [--capabilities a,b]
+  workdesk agent list
+  workdesk agent heartbeat
+  workdesk send <agent-id|*> <正文> [--kind message|question|task|handoff] [--subject ...] [--project <slug>] [--file <路径>]
+  workdesk inbox [--unread] [--all] [--json]
+  workdesk ack <消息id>
+  workdesk claim <消息id> [--lease-minutes 120]
+  workdesk done <消息id>
+  workdesk reply <消息id> <回复> [--kind ...] [--subject ...] [--file <路径>]
 
 常用环境变量：
   WORKDESK_OWNER / WORKDESK_REPO / WORKDESK_BRANCH  数据仓库（也可写入 ~/.workdesk/config.json）
   WORKDESK_TOKEN                                    fine-grained PAT（也可使用 GITHUB_TOKEN 或 gh auth token）
   WORKDESK_API_BASE                                 GitHub API 地址（默认 https://api.github.com）
+  WORKDESK_AGENT_ID                                 收件箱身份（如 muse-main，也可 config set agentId）
+  WORKDESK_TIMEZONE                                 易读接口时区（默认 Asia/Shanghai）
 
 示例：
   workdesk context workdesk
@@ -119,18 +154,20 @@ async function main() {
           `owner:  ${info.owner || '（未设置）'}`,
           `repo:   ${info.repo || '（未设置）'}`,
           `branch: ${info.branch}`,
+          `agentId: ${info.agentId || '（未设置）'}`,
+          `timezone: ${info.timezone}`,
           `token:  ${info.tokenSource}`,
         ].join('\n'),
       );
       return;
     }
     if (action === 'set') {
-      const key = requirePositional(positional, 1, '配置项（owner / repo / branch）');
+      const key = requirePositional(positional, 1, '配置项（owner / repo / branch / agentId / timezone）');
       const value = requirePositional(positional, 2, '配置值');
-      if (!['owner', 'repo', 'branch'].includes(key)) {
-        throw new UserError('只支持设置 owner / repo / branch；令牌请使用 WORKDESK_TOKEN 或 gh auth token');
+      if (!['owner', 'repo', 'branch', 'agentId', 'timezone'].includes(key)) {
+        throw new UserError('只支持设置 owner / repo / branch / agentId / timezone；令牌请使用 WORKDESK_TOKEN 或 gh auth token');
       }
-      if (key !== 'branch' && /[\s/]/.test(value)) {
+      if (['owner', 'repo'].includes(key) && /[\s/]/.test(value)) {
         throw new UserError('用户名和仓库名分别填写，不要包含空格或斜杠');
       }
       saveConfigValues({ [key]: value.trim() });
@@ -249,6 +286,132 @@ async function main() {
       title: flagString(flags.title) || '',
     });
     console.log(`已为项目「${slug}」添加进展：${doc.id}`);
+    return;
+  }
+
+  const config = store.config ?? resolveConfig();
+  const numFlag = (value, fallback) => (Number(value) > 0 ? Number(value) : fallback);
+
+  if (command === 'overview') {
+    const result = await getOverview(store, config, { maxChars: numFlag(flags['max-chars'], 4000) });
+    if (flags.json) {
+      const { text, ...data } = result;
+      console.log(JSON.stringify(data, null, 2));
+    } else process.stdout.write(result.text);
+    return;
+  }
+
+  if (command === 'today') {
+    const result = await getToday(store, config, { limit: numFlag(flags.limit, 20) });
+    process.stdout.write(result.text);
+    return;
+  }
+
+  if (command === 'todos') {
+    const result = await getTodos(store, { limit: numFlag(flags.limit, 20), includeDone: Boolean(flags.all) });
+    if (flags.json) console.log(JSON.stringify(result.sorted, null, 2));
+    else process.stdout.write(result.text);
+    return;
+  }
+
+  if (command === 'notes') {
+    const result = await getNotes(store, { limit: numFlag(flags.limit, 10) });
+    if (flags.json) console.log(JSON.stringify(result.notes, null, 2));
+    else process.stdout.write(result.text);
+    return;
+  }
+
+  if (command === 'events') {
+    const result = await getEvents(store, config, {
+      days: numFlag(flags.days, 7),
+      from: flagString(flags.from),
+      limit: numFlag(flags.limit, 20),
+    });
+    if (flags.json) console.log(JSON.stringify(result.upcoming, null, 2));
+    else process.stdout.write(result.text);
+    return;
+  }
+
+  if (command === 'norms') {
+    process.stdout.write(await getNorms(store));
+    return;
+  }
+
+  if (command === 'agent') {
+    const action = requirePositional(positional, 0, 'agent 子命令（register / list / heartbeat）');
+    if (action === 'register') {
+      const agent = await registerAgent(store, config, {
+        name: flagString(flags.name) || '',
+        kind: flagString(flags.kind) || 'muse',
+        capabilities: flagString(flags.capabilities),
+      });
+      console.log(`已注册 agent ${agent.id}`);
+      return;
+    }
+    if (action === 'heartbeat') {
+      const agent = await heartbeatAgent(store, config);
+      console.log(`${agent.id} 心跳已更新`);
+      return;
+    }
+    if (action === 'list') {
+      console.log(formatAgentList(await listAgents(store), config.timezone));
+      return;
+    }
+    throw new UserError('未知 agent 子命令，请使用 agent register / list / heartbeat');
+  }
+
+  if (command === 'send') {
+    const to = requirePositional(positional, 0, '收件人 agent_id 或 *');
+    const filePath = flagString(flags.file);
+    const body = filePath ? readTextFile(filePath) : positional.slice(1).join(' ').trim();
+    const msg = await sendMessage(store, config, {
+      to,
+      kind: flagString(flags.kind) || 'message',
+      subject: flagString(flags.subject) || '',
+      body,
+      projectSlug: flagString(flags.project) || '',
+    });
+    console.log(`已发送给 ${to}，消息 id ${msg.id}`);
+    return;
+  }
+
+  if (command === 'inbox') {
+    const mine = await getInbox(store, config, {
+      unreadOnly: Boolean(flags.unread),
+      includeDone: Boolean(flags.all),
+    });
+    if (flags.json) {
+      console.log(JSON.stringify(mine, null, 2));
+    } else if (mine.length === 0) {
+      console.log('收件箱是空的');
+    } else {
+      for (const msg of mine) console.log(`${formatMessage(msg, config.timezone)}\n`);
+    }
+    return;
+  }
+
+  if (command === 'ack' || command === 'claim' || command === 'done') {
+    const id = requirePositional(positional, 0, '消息 id');
+    const verbs = { ack: '确认', claim: '认领', done: '完成' };
+    const msg = command === 'ack'
+      ? await ackMessage(store, config, id)
+      : command === 'claim'
+        ? await claimMessage(store, config, id, { leaseMinutes: numFlag(flags['lease-minutes'], 120) })
+        : await doneMessage(store, config, id);
+    console.log(`已${verbs[command]}消息 ${String(msg.id).slice(0, 8)}（状态 ${msg.status}）`);
+    return;
+  }
+
+  if (command === 'reply') {
+    const id = requirePositional(positional, 0, '消息 id');
+    const filePath = flagString(flags.file);
+    const body = filePath ? readTextFile(filePath) : positional.slice(1).join(' ').trim();
+    const msg = await replyMessage(store, config, id, {
+      body,
+      kind: flagString(flags.kind) || 'message',
+      subject: flagString(flags.subject),
+    });
+    console.log(`已回复 ${msg.to}，消息 id ${msg.id}`);
     return;
   }
 
