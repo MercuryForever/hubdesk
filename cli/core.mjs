@@ -6,6 +6,20 @@ import { basename, dirname, join } from 'node:path';
 
 export const PROJECTS_PATH = 'data/projects.json';
 export const DOCS_PATH = 'data/projectDocs.json';
+export const AGENTS_PATH = 'data/agents.json';
+export const MESSAGES_PATH = 'data/messages.json';
+export const COLLECTION_PATHS = {
+  todos: 'data/todos.json',
+  notes: 'data/notes.json',
+  bookmarks: 'data/bookmarks.json',
+  events: 'data/events.json',
+  assets: 'data/assets.json',
+};
+export const MESSAGE_KINDS = ['message', 'question', 'task', 'handoff'];
+export const MAX_MESSAGE_BYTES = 64 * 1024;
+export const DEFAULT_TIMEZONE = 'Asia/Shanghai';
+const PRIORITY_ORDER = { high: 0, medium: 1, low: 2, none: 3 };
+const PRIORITY_LABELS = { high: '高', medium: '中', low: '低', none: '' };
 export const SINGLETON_KINDS = ['readme', 'plan', 'status'];
 export const DOC_KINDS = ['readme', 'plan', 'status', 'log', 'note'];
 export const DOC_LABELS = {
@@ -44,7 +58,7 @@ function readConfigFile() {
 export function saveConfigValues(values) {
   const file = readConfigFile();
   const next = { ...file };
-  for (const key of ['owner', 'repo', 'branch']) {
+  for (const key of ['owner', 'repo', 'branch', 'agentId', 'timezone']) {
     if (values[key] !== undefined) next[key] = values[key];
   }
   const path = configPath();
@@ -75,6 +89,8 @@ export function resolveConfig() {
   const repo = process.env.WORKDESK_REPO || file.repo || '';
   const branch = process.env.WORKDESK_BRANCH || file.branch || 'main';
   const apiBase = (process.env.WORKDESK_API_BASE || 'https://api.github.com').replace(/\/+$/, '');
+  const agentId = process.env.WORKDESK_AGENT_ID || file.agentId || file.agent_id || '';
+  const timezone = process.env.WORKDESK_TIMEZONE || file.timezone || DEFAULT_TIMEZONE;
   if (!owner || !repo) {
     throw new UserError(
       '缺少 GitHub 数据仓库配置。请设置 WORKDESK_OWNER / WORKDESK_REPO，或运行：workdesk config set owner <owner> && workdesk config set repo <repo>',
@@ -86,7 +102,7 @@ export function resolveConfig() {
       '缺少 GitHub 令牌。请设置 WORKDESK_TOKEN（推荐）、登录 gh CLI，或把 token 写入 ~/.workdesk/config.json',
     );
   }
-  return { owner, repo, branch, token, tokenSource: source, apiBase };
+  return { owner, repo, branch, token, tokenSource: source, apiBase, agentId, timezone };
 }
 
 export function describeConfig() {
@@ -95,7 +111,9 @@ export function describeConfig() {
   const repo = process.env.WORKDESK_REPO || file.repo || '';
   const branch = process.env.WORKDESK_BRANCH || file.branch || 'main';
   const { source } = resolveToken(file);
-  return { configPath: configPath(), owner, repo, branch, tokenSource: source || '未配置' };
+  const agentId = process.env.WORKDESK_AGENT_ID || file.agentId || file.agent_id || '';
+  const timezone = process.env.WORKDESK_TIMEZONE || file.timezone || DEFAULT_TIMEZONE;
+  return { configPath: configPath(), owner, repo, branch, tokenSource: source || '未配置', agentId, timezone };
 }
 
 function friendlyApiError(status, apiMessage) {
@@ -585,4 +603,485 @@ export function formatSearchResults(results, query) {
       return `[${r.kindLabel}] ${r.projectName} (${r.projectSlug})${r.title ? ` · ${r.title}` : ''}${r.source ? ` · ${r.source}` : ''}\n  ${r.snippet}`;
     })
     .join('\n\n');
+}
+
+// --- P2 inbox: agents + messages (pure helpers, unit-tested; mirrors Python helper) ---
+
+export function requireAgentId(config) {
+  const agentId = String((typeof config === 'string' ? config : config?.agentId) ?? '').trim();
+  if (!agentId) {
+    throw new UserError('缺少 agent_id：设置 WORKDESK_AGENT_ID 或运行 workdesk config set agentId <id>（如 muse-main）');
+  }
+  return agentId;
+}
+
+export function applyRegisterAgent(agentsFile, agentId, { name = '', kind = 'muse', capabilities, ts } = {}) {
+  const now = ts ?? Date.now();
+  const items = agentsFile.items.map((a) => ({ ...a }));
+  const existing = items.find((a) => a.id === agentId);
+  if (existing) {
+    if (String(name).trim()) existing.name = String(name).trim();
+    if (kind) existing.kind = kind;
+    if (capabilities !== undefined && capabilities !== null) existing.capabilities = parseTags(capabilities);
+    existing.lastSeenAt = now;
+    existing.updatedAt = Math.max(now, existing.updatedAt || 0);
+    return { file: { ...agentsFile, items }, agent: existing };
+  }
+  const agent = {
+    id: agentId,
+    name: String(name).trim() || agentId,
+    kind: kind || 'muse',
+    capabilities: parseTags(capabilities),
+    lastSeenAt: now,
+    createdAt: now,
+    updatedAt: now,
+  };
+  items.push(agent);
+  return { file: { ...agentsFile, items }, agent };
+}
+
+export function applyHeartbeat(agentsFile, agentId, { ts } = {}) {
+  const now = ts ?? Date.now();
+  const items = agentsFile.items.map((a) => ({ ...a }));
+  const agent = items.find((a) => a.id === agentId);
+  if (!agent) throw new UserError(`agent「${agentId}」尚未注册，先运行 workdesk agent register`);
+  agent.lastSeenAt = now;
+  agent.updatedAt = Math.max(now, agent.updatedAt || 0);
+  return { file: { ...agentsFile, items }, agent };
+}
+
+export function applySendMessage(messagesFile, { sender, to, kind = 'message', subject = '', body, projectSlug = '', replyTo = '', ts, id } = {}) {
+  if (!MESSAGE_KINDS.includes(kind)) {
+    throw new UserError(`消息类型必须是 ${MESSAGE_KINDS.join(' / ')}`);
+  }
+  const recipient = String(to ?? '').trim();
+  if (recipient !== '*' && !SLUG_RE.test(recipient)) {
+    throw new UserError('收件人必须是 agent_id（如 muse-alt）或 *（广播）');
+  }
+  const text = String(body ?? '');
+  if (!text.trim()) throw new UserError('消息正文不能为空');
+  if (Buffer.byteLength(text, 'utf8') > MAX_MESSAGE_BYTES) {
+    throw new UserError('消息正文超过 64 KB 上限，长内容请存为项目资料后在消息中引用');
+  }
+  const now = ts ?? Date.now();
+  const msg = {
+    id: id || randomUUID(),
+    from: sender,
+    to: recipient,
+    kind,
+    projectSlug: String(projectSlug ?? '').trim(),
+    subject: String(subject ?? '').trim(),
+    body: text.trim(),
+    status: 'unread',
+    replyTo: String(replyTo ?? '').trim(),
+    claimedBy: '',
+    leaseExpiresAt: 0,
+    createdAt: now,
+    updatedAt: now,
+  };
+  return { file: { ...messagesFile, items: [...messagesFile.items, msg] }, msg };
+}
+
+export function findMessage(messages, msgId) {
+  const exact = messages.filter((m) => m.id === msgId);
+  if (exact.length > 0) return exact[0];
+  const prefix = messages.filter((m) => String(m.id ?? '').startsWith(msgId));
+  if (prefix.length === 1) return prefix[0];
+  if (prefix.length > 1) throw new UserError(`消息 id 前缀「${msgId}」不唯一，请提供更长的 id`);
+  throw new UserError(`找不到消息「${msgId}」`);
+}
+
+export function isRecipient(msg, agentId) {
+  return msg.to === agentId || msg.to === '*';
+}
+
+function mutateMessage(messagesFile, msgId, fn) {
+  const target = findMessage(messagesFile.items, msgId);
+  let result = null;
+  const items = messagesFile.items.map((raw) => {
+    const msg = { ...raw };
+    if (msg.id === target.id) result = fn(msg);
+    return msg;
+  });
+  return { file: { ...messagesFile, items }, msg: result };
+}
+
+export function applyAck(messagesFile, msgId, agentId, { ts } = {}) {
+  const now = ts ?? Date.now();
+  return mutateMessage(messagesFile, msgId, (msg) => {
+    if (!isRecipient(msg, agentId)) throw new UserError('只能确认发给自己的消息');
+    if (msg.status === 'done') throw new UserError('该消息已完成');
+    msg.status = 'ack';
+    msg.updatedAt = Math.max(now, msg.updatedAt || 0);
+    return msg;
+  });
+}
+
+export function applyClaim(messagesFile, msgId, agentId, { leaseMinutes = 120, ts } = {}) {
+  const now = ts ?? Date.now();
+  return mutateMessage(messagesFile, msgId, (msg) => {
+    if (!isRecipient(msg, agentId)) throw new UserError('只能认领发给自己的任务');
+    if (msg.status === 'done') throw new UserError('该消息已完成');
+    const holder = msg.claimedBy || '';
+    const lease = msg.leaseExpiresAt || 0;
+    if (holder && holder !== agentId && lease > now) {
+      throw new UserError(`任务已被 ${holder} 认领，租约未过期`);
+    }
+    msg.claimedBy = agentId;
+    msg.leaseExpiresAt = now + Math.max(1, Number(leaseMinutes) || 120) * 60_000;
+    msg.status = 'ack';
+    msg.updatedAt = Math.max(now, msg.updatedAt || 0);
+    return msg;
+  });
+}
+
+export function applyDone(messagesFile, msgId, agentId, { ts } = {}) {
+  const now = ts ?? Date.now();
+  return mutateMessage(messagesFile, msgId, (msg) => {
+    if (!isRecipient(msg, agentId) && msg.claimedBy !== agentId) {
+      throw new UserError('只能完成发给自己或自己认领的消息');
+    }
+    msg.status = 'done';
+    msg.leaseExpiresAt = 0;
+    msg.updatedAt = Math.max(now, msg.updatedAt || 0);
+    return msg;
+  });
+}
+
+export function inboxMessages(messages, agentId, { unreadOnly = false, includeDone = false } = {}) {
+  let mine = messages.filter((m) => isRecipient(m, agentId));
+  if (unreadOnly) mine = mine.filter((m) => m.status === 'unread');
+  else if (!includeDone) mine = mine.filter((m) => m.status !== 'done');
+  return mine.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+}
+
+export function formatDateTime(ts, timezone = DEFAULT_TIMEZONE) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone || DEFAULT_TIMEZONE,
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date(ts || 0));
+  const get = (type) => parts.find((p) => p.type === type)?.value ?? '';
+  return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}`;
+}
+
+export function formatMessage(msg, timezone = DEFAULT_TIMEZONE) {
+  const claim = msg.claimedBy ? ` · 认领:${msg.claimedBy}` : '';
+  const project = msg.projectSlug ? ` · 项目:${msg.projectSlug}` : '';
+  const head = `[${String(msg.id).slice(0, 8)}] ${formatDateTime(msg.createdAt, timezone)} ${msg.from} → ${msg.to} (${msg.kind}/${msg.status}${claim}${project}) ${msg.subject || ''}`;
+  const body = String(msg.body ?? '').split('\n').map((line) => `  ${line}`).join('\n');
+  return `${head}\n${body}`;
+}
+
+export function formatAgentList(agents, timezone = DEFAULT_TIMEZONE) {
+  if (agents.length === 0) return '暂无已注册 agent';
+  return [...agents]
+    .sort((a, b) => (b.lastSeenAt || 0) - (a.lastSeenAt || 0))
+    .map((a) => `${a.id}\t${a.name}\t${a.kind}\t最后在线 ${formatDateTime(a.lastSeenAt, timezone)}\t${(a.capabilities || []).join(',')}`)
+    .join('\n');
+}
+
+// --- inbox store operations ---
+
+export async function registerAgent(store, config, options = {}) {
+  const agentId = requireAgentId(config);
+  let agent = null;
+  await store.updateJson(AGENTS_PATH, (file) => {
+    const result = applyRegisterAgent(file, agentId, options);
+    agent = result.agent;
+    return result.file;
+  }, `workdesk: register agent ${agentId}`);
+  return agent;
+}
+
+export async function heartbeatAgent(store, config) {
+  const agentId = requireAgentId(config);
+  let agent = null;
+  await store.updateJson(AGENTS_PATH, (file) => {
+    const result = applyHeartbeat(file, agentId);
+    agent = result.agent;
+    return result.file;
+  }, `workdesk: heartbeat ${agentId}`);
+  return agent;
+}
+
+export async function listAgents(store) {
+  const { data } = await store.readJson(AGENTS_PATH);
+  return data.items;
+}
+
+export async function sendMessage(store, config, { to, kind = 'message', subject = '', body, projectSlug = '' } = {}) {
+  const sender = requireAgentId(config);
+  const id = randomUUID();
+  let msg = null;
+  await store.updateJson(MESSAGES_PATH, (file) => {
+    const result = applySendMessage(file, { sender, to, kind, subject, body, projectSlug, id });
+    msg = result.msg;
+    return result.file;
+  }, `workdesk: message ${sender} -> ${to}`);
+  return msg;
+}
+
+export async function getInbox(store, config, { unreadOnly = false, includeDone = false } = {}) {
+  const agentId = requireAgentId(config);
+  const { data } = await store.readJson(MESSAGES_PATH);
+  return inboxMessages(data.items, agentId, { unreadOnly, includeDone });
+}
+
+async function messageAction(store, config, msgId, applyFn, verb, options = {}) {
+  const agentId = requireAgentId(config);
+  let msg = null;
+  await store.updateJson(MESSAGES_PATH, (file) => {
+    const result = applyFn(file, msgId, agentId, options);
+    msg = result.msg;
+    return result.file;
+  }, `workdesk: ${verb} message`);
+  return msg;
+}
+
+export function ackMessage(store, config, msgId) {
+  return messageAction(store, config, msgId, applyAck, 'ack');
+}
+
+export function claimMessage(store, config, msgId, { leaseMinutes = 120 } = {}) {
+  return messageAction(store, config, msgId, applyClaim, 'claim', { leaseMinutes });
+}
+
+export function doneMessage(store, config, msgId) {
+  return messageAction(store, config, msgId, applyDone, 'done');
+}
+
+export async function replyMessage(store, config, msgId, { body, kind = 'message', subject } = {}) {
+  const sender = requireAgentId(config);
+  if (!String(body ?? '').trim()) throw new UserError('请提供回复内容');
+  const { data } = await store.readJson(MESSAGES_PATH);
+  const original = findMessage(data.items, msgId);
+  const finalSubject = subject || (original.subject ? `Re: ${original.subject}` : 'Re:');
+  const id = randomUUID();
+  let msg = null;
+  await store.updateJson(MESSAGES_PATH, (file) => {
+    const result = applySendMessage(file, {
+      sender,
+      to: original.from || '',
+      kind,
+      subject: finalSubject,
+      body,
+      projectSlug: original.projectSlug || '',
+      replyTo: original.id || '',
+      id,
+    });
+    msg = result.msg;
+    return result.file;
+  }, `workdesk: reply ${sender}`);
+  return msg;
+}
+
+// --- workbench readable views (pure formatters, unit-tested; mirrors Python helper) ---
+
+export function todayString(timezone = DEFAULT_TIMEZONE, now = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone || DEFAULT_TIMEZONE,
+    year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(now);
+}
+
+function snippet(text, limit = 80) {
+  const flat = String(text ?? '').replace(/\s+/g, ' ').trim();
+  return flat.length <= limit ? flat : `${flat.slice(0, limit)}…`;
+}
+
+export function sortTodos(todos) {
+  return [...todos].sort((a, b) => {
+    if (Boolean(a.done) !== Boolean(b.done)) return a.done ? 1 : -1;
+    const priority = (PRIORITY_ORDER[a.priority || 'none'] ?? 3) - (PRIORITY_ORDER[b.priority || 'none'] ?? 3);
+    if (priority !== 0) return priority;
+    const due = String(a.dueDate || '9999-99-99').localeCompare(String(b.dueDate || '9999-99-99'));
+    if (due !== 0) return due;
+    return (a.createdAt || 0) - (b.createdAt || 0);
+  });
+}
+
+export function formatTodos(todos, { limit = 20, includeDone = false } = {}) {
+  let items = sortTodos(todos);
+  if (!includeDone) items = items.filter((t) => !t.done);
+  const totalOpen = todos.filter((t) => !t.done).length;
+  const lines = [`待办（未完成 ${totalOpen} / 共 ${todos.length}）`];
+  if (items.length === 0) lines.push('（暂无）');
+  for (const todo of items.slice(0, limit)) {
+    const meta = [PRIORITY_LABELS[todo.priority || 'none'] ?? ''];
+    if (todo.dueDate) meta.push(`截止 ${todo.dueDate}`);
+    if (todo.project) meta.push(String(todo.project));
+    const suffix = meta.some(Boolean) ? `（${meta.filter(Boolean).join(' · ')}）` : '';
+    lines.push(`- [${todo.done ? 'x' : ' '}] ${todo.title || '未命名待办'}${suffix}`);
+  }
+  if (items.length > limit) lines.push(`…另有 ${items.length - limit} 条未显示（--limit 可调）`);
+  return `${lines.join('\n')}\n`;
+}
+
+export function formatNotes(notes, { limit = 10 } = {}) {
+  const items = [...notes].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  const lines = [`笔记（共 ${notes.length}，按最近更新）`];
+  if (items.length === 0) lines.push('（暂无）');
+  for (const note of items.slice(0, limit)) {
+    const tags = (note.tags || []).map((t) => `#${t}`).join(' ');
+    lines.push(`- ${note.title || '未命名笔记'}${tags ? ` ${tags}` : ''}`);
+    const text = snippet(note.content || '');
+    if (text) lines.push(`  ${text}`);
+  }
+  if (items.length > limit) lines.push(`…另有 ${items.length - limit} 条未显示（--limit 可调）`);
+  return `${lines.join('\n')}\n`;
+}
+
+export function upcomingEvents(events, today, days = 7) {
+  const start = new Date(`${today}T00:00:00Z`);
+  if (Number.isNaN(start.getTime())) throw new UserError(`日期格式无效：${today}（应为 YYYY-MM-DD）`);
+  const end = new Date(start.getTime() + Math.max(0, days - 1) * 86_400_000);
+  const endStr = end.toISOString().slice(0, 10);
+  return events
+    .filter((e) => String(e.date || '') >= today && String(e.date || '') <= endStr)
+    .sort((a, b) => {
+      const date = String(a.date || '').localeCompare(String(b.date || ''));
+      if (date !== 0) return date;
+      const time = String(a.startTime || '99:99').localeCompare(String(b.startTime || '99:99'));
+      if (time !== 0) return time;
+      return (a.createdAt || 0) - (b.createdAt || 0);
+    });
+}
+
+export function formatEvents(events, today, { days = 7, limit = 20 } = {}) {
+  const items = upcomingEvents(events, today, days);
+  const lines = [`日程（${today} 起 ${days} 天，共 ${items.length} 条）`];
+  if (items.length === 0) lines.push('（暂无）');
+  for (const event of items.slice(0, limit)) {
+    let when = String(event.date || '');
+    if (event.startTime) {
+      when += ` ${event.startTime}`;
+      if (event.endTime) when += `-${event.endTime}`;
+    }
+    lines.push(`- ${when} ${event.title || '未命名日程'}`);
+    const text = snippet(event.description || '', 60);
+    if (text) lines.push(`  ${text}`);
+  }
+  if (items.length > limit) lines.push(`…另有 ${items.length - limit} 条未显示（--limit 可调）`);
+  return `${lines.join('\n')}\n`;
+}
+
+export function formatToday(todos, events, today, { limit = 20 } = {}) {
+  const todays = upcomingEvents(events, today, 1);
+  const due = sortTodos(todos).filter((t) => !t.done && String(t.dueDate || '9999') <= today);
+  const lines = [`# 今日 ${today}`, '', '## 日程'];
+  lines.push(todays.length > 0
+    ? formatEvents(todays, today, { days: 1, limit }).split('\n').slice(1).join('\n').trimEnd()
+    : '（暂无）');
+  lines.push('', `## 到期/逾期未完成待办（${due.length}）`);
+  if (due.length === 0) lines.push('（暂无）');
+  for (const todo of due.slice(0, limit)) {
+    const overdue = String(todo.dueDate || '') < today ? '逾期 ' : '';
+    lines.push(`- [ ] ${todo.title || '未命名待办'}（${overdue}截止 ${todo.dueDate}）`);
+  }
+  return `${lines.join('\n')}\n`;
+}
+
+export function formatOverview(projects, todos, notes, events, today, { unread = null, maxChars = 4000 } = {}) {
+  const openTodos = todos.filter((t) => !t.done);
+  let counts = `项目 ${projects.length} · 待办未完成 ${openTodos.length}/${todos.length} · 笔记 ${notes.length} · 日程 ${events.length}`;
+  if (unread !== null && unread !== undefined) counts += ` · 收件箱未读 ${unread}`;
+  const lines = [`# Hubdesk 总览（${today}）`, '', counts, '', '## 项目'];
+  if (projects.length > 0) {
+    for (const p of [...projects].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))) {
+      const desc = snippet(p.description || '', 60);
+      lines.push(`- ${p.slug}（${p.name}）${desc ? `：${desc}` : ''}`);
+    }
+  } else {
+    lines.push('（暂无）');
+  }
+  lines.push(
+    '',
+    formatToday(todos, events, today, { limit: 10 }).trimEnd(),
+    '',
+    formatTodos(todos, { limit: 10 }).trimEnd(),
+    '',
+    formatNotes(notes, { limit: 5 }).trimEnd(),
+  );
+  let text = `${lines.join('\n')}\n`;
+  if (maxChars && text.length > maxChars) {
+    text = `${text.slice(0, maxChars).trimEnd()}\n…（已按 --max-chars 截断）\n`;
+  }
+  return text;
+}
+
+export function extractNorms(projects, docs) {
+  const project = projects.find((p) => p.slug === 'public-memory');
+  if (!project) throw new UserError('尚未同步规范：找不到 public-memory 项目');
+  const candidates = docs
+    .filter((d) => d.projectId === project.id && d.kind === 'readme')
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  const text = String(candidates[0]?.content ?? '').trim();
+  if (!text) throw new UserError('public-memory 的 readme 为空，规范尚未同步');
+  return `${text}\n`;
+}
+
+// --- readable view store operations ---
+
+export async function readCollection(store, name) {
+  const path = COLLECTION_PATHS[name];
+  if (!path) throw new UserError(`未知集合：${name}`);
+  const { data } = await store.readJson(path);
+  return data.items;
+}
+
+export async function getOverview(store, config = {}, { maxChars = 4000 } = {}) {
+  const today = todayString(config.timezone);
+  const [{ projects }, todos, notes, events] = await Promise.all([
+    readSnapshot(store),
+    readCollection(store, 'todos'),
+    readCollection(store, 'notes'),
+    readCollection(store, 'events'),
+  ]);
+  let unread = null;
+  if (String(config.agentId ?? '').trim()) {
+    const { data } = await store.readJson(MESSAGES_PATH);
+    unread = inboxMessages(data.items, config.agentId.trim(), { unreadOnly: true }).length;
+  }
+  return {
+    today,
+    projects,
+    todos,
+    notes,
+    events,
+    unread,
+    text: formatOverview(projects, todos, notes, events, today, { unread, maxChars }),
+  };
+}
+
+export async function getToday(store, config = {}, { limit = 20 } = {}) {
+  const today = todayString(config.timezone);
+  const [todos, events] = await Promise.all([readCollection(store, 'todos'), readCollection(store, 'events')]);
+  return { today, todos, events, text: formatToday(todos, events, today, { limit }) };
+}
+
+export async function getTodos(store, { limit = 20, includeDone = false } = {}) {
+  const todos = await readCollection(store, 'todos');
+  return { todos, sorted: sortTodos(todos), text: formatTodos(todos, { limit, includeDone }) };
+}
+
+export async function getNotes(store, { limit = 10 } = {}) {
+  const notes = await readCollection(store, 'notes');
+  return { notes, text: formatNotes(notes, { limit }) };
+}
+
+export async function getEvents(store, config = {}, { days = 7, from, limit = 20 } = {}) {
+  const events = await readCollection(store, 'events');
+  const today = from || todayString(config.timezone);
+  return {
+    today,
+    events,
+    upcoming: upcomingEvents(events, today, days),
+    text: formatEvents(events, today, { days, limit }),
+  };
+}
+
+export async function getNorms(store) {
+  const { projects, docs } = await readSnapshot(store);
+  return extractNorms(projects, docs);
 }
