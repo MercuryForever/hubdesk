@@ -100,7 +100,8 @@ export default function EphemeralPage() {
     Math.max(0, Math.ceil((item.expiresAt - Date.now()) / 60_000));
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6">
+    <div className="h-full overflow-y-auto">
+      <div className="mx-auto w-full max-w-3xl px-4 py-6">
       <div className="mb-1 flex items-center justify-between">
         <h1 className="text-2xl font-bold">临时信息</h1>
         <button type="button" className={ghostBtnCls} onClick={() => void refresh()} disabled={loading}>
@@ -244,6 +245,7 @@ export default function EphemeralPage() {
           {keyMsg && <span className="text-sm text-zinc-500">{keyMsg}</span>}
         </div>
       </section>
+      </div>
     </div>
   );
 }
