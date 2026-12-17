@@ -5,7 +5,9 @@ import {
   decryptItem,
   generateKey,
   listEphemeral,
+  loadDeviceName,
   loadEphemeralKey,
+  saveDeviceName,
   saveEphemeralKey,
   sendEphemeral,
   type EphemeralItem,
@@ -38,6 +40,7 @@ export default function EphemeralPage() {
   const [sending, setSending] = useState(false);
   const [keyInput, setKeyInput] = useState(loadEphemeralKey());
   const [keyMsg, setKeyMsg] = useState('');
+  const [deviceName, setDeviceName] = useState(loadDeviceName());
 
   const refresh = useCallback(async () => {
     const config = loadConfig();
@@ -213,6 +216,18 @@ export default function EphemeralPage() {
         <p className="mb-3 text-sm text-zinc-500">
           密钥只存在本设备浏览器里，不进数据仓库。所有设备与 agent 须使用同一把密钥。
         </p>
+        <label className="mb-3 block text-sm">
+          <span className="mb-1 block text-zinc-500">本机设备名（发送时作为来源标识，如 REDMI K80）</span>
+          <input
+            className={inputCls}
+            placeholder="给这台设备起个名字"
+            value={deviceName}
+            onChange={(e) => {
+              setDeviceName(e.target.value);
+              saveDeviceName(e.target.value.trim());
+            }}
+          />
+        </label>
         <input
           className={`${inputCls} mb-3 font-mono`}
           placeholder="粘贴 base64 密钥，或点生成"

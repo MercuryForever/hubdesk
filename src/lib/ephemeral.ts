@@ -16,6 +16,7 @@ export interface EphemeralItem {
 }
 
 const KEY_STORAGE = 'hubdesk-ephemeral-key';
+const DEVICE_STORAGE = 'hubdesk-device-name';
 const PATH = 'data/ephemeral.json';
 
 export function loadEphemeralKey(): string {
@@ -48,6 +49,23 @@ function b64decode(text: string): Uint8Array {
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes;
+}
+
+export function loadDeviceName(): string {
+  try {
+    return localStorage.getItem(DEVICE_STORAGE) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveDeviceName(name: string): void {
+  try {
+    if (name) localStorage.setItem(DEVICE_STORAGE, name);
+    else localStorage.removeItem(DEVICE_STORAGE);
+  } catch {
+    // ignore
+  }
 }
 
 export function generateKey(): string {
@@ -163,7 +181,7 @@ export async function sendEphemeral(
   const now = Date.now();
   const item: EphemeralItem = {
     id: crypto.randomUUID(),
-    from: 'web',
+    from: loadDeviceName() ? `web:${loadDeviceName()}` : 'web',
     to,
     kind: plain ? 'note' : 'secret',
     payload: text,
