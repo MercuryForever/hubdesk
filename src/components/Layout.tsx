@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   Bookmark,
+  Bot,
   Calendar,
   Cloud,
   CloudOff,
@@ -62,6 +63,7 @@ const navItems = [
   { to: '/calendar', label: '日历', short: '日历', icon: Calendar },
   { to: '/toolbox', label: '工具箱', short: '工具', icon: Wrench },
   { to: '/assets', label: '素材库', short: '素材', icon: Library },
+  { to: '/agents', label: 'Agents', short: 'Agents', icon: Bot },
   { to: '/settings', label: '设置', short: '设置', icon: Settings },
 ];
 
@@ -119,6 +121,7 @@ export default function Layout() {
           c: '/calendar',
           k: '/toolbox',
           a: '/assets',
+          e: '/agents',
           s: '/settings',
         };
         const dest = map[e.key.toLowerCase()];

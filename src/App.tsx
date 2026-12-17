@@ -14,6 +14,7 @@ import CalendarPage from './pages/Calendar';
 import ProjectDetailPage from './pages/ProjectDetail';
 import ProjectsPage from './pages/Projects';
 import ToolboxPage from './pages/Toolbox';
+import AgentsPage from './pages/Agents';
 import { useUI } from './store/ui';
 
 export default function App() {
@@ -39,6 +40,7 @@ export default function App() {
           <Route path="calendar" element={<CalendarPage />} />
           <Route path="toolbox" element={<ToolboxPage />} />
           <Route path="assets" element={<AssetsPage />} />
+          <Route path="agents" element={<AgentsPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/todos" replace />} />
         </Route>

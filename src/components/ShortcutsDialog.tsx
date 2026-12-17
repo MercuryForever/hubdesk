@@ -11,6 +11,7 @@ const shortcuts: { keys: string[]; desc: string }[] = [
   { keys: ['G', 'C'], desc: '前往日历' },
   { keys: ['G', 'K'], desc: '前往工具箱' },
   { keys: ['G', 'A'], desc: '前往素材库' },
+  { keys: ['G', 'E'], desc: '前往 Agents' },
   { keys: ['G', 'S'], desc: '前往设置' },
   { keys: ['Enter'], desc: '在待办输入框快速创建' },
   { keys: ['Esc'], desc: '关闭弹窗 / 命令面板' },

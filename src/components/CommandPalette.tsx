@@ -2,6 +2,7 @@ import { Command } from 'cmdk';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   Bookmark,
+  Bot,
   CalendarDays,
   CalendarPlus,
   FilePlus2,
@@ -75,6 +76,7 @@ export default function CommandPalette() {
       { id: 'nav-calendar', label: '前往：日历', icon: CalendarDays, run: () => navigate('/calendar') },
       { id: 'nav-toolbox', label: '前往：工具箱', icon: Wrench, run: () => navigate('/toolbox') },
       { id: 'nav-assets', label: '前往：素材库', icon: Library, run: () => navigate('/assets') },
+      { id: 'nav-agents', label: '前往：Agents', icon: Bot, run: () => navigate('/agents') },
       { id: 'nav-settings', label: '前往：设置', icon: Settings, run: () => navigate('/settings') },
       { id: 'quick-capture', label: '快速记录（待办 / 笔记 / 书签 / 日程）', icon: SquarePen, run: () => setQuickCaptureOpen(true) },
       { id: 'new-todo', label: '新建待办', icon: ListPlus, run: () => navigate(`/todos?new=${Date.now()}`) },

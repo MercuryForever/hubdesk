@@ -84,6 +84,38 @@ export interface ProjectDoc {
   updatedAt: number;
 }
 
+// Agents 视图（只读）：数据由 Python helper / CLI 写入数据仓库的
+// data/agents.json 与 data/messages.json，不属于网页同步引擎集合，
+// 网页端只拉取展示、绝不回写，避免同步覆盖 agent 数据。
+export interface AgentRecord {
+  id: string;
+  name: string;
+  kind: string;
+  capabilities: string[];
+  lastSeenAt: number;
+  createdAt: number;
+  updatedAt?: number;
+}
+
+export type AgentMessageKind = 'message' | 'question' | 'task' | 'handoff';
+export type AgentMessageStatus = 'unread' | 'ack' | 'done';
+
+export interface AgentMessage {
+  id: string;
+  from: string;
+  to: string;
+  kind: AgentMessageKind;
+  subject: string;
+  body: string;
+  status: AgentMessageStatus;
+  project: string;
+  createdAt: number;
+  updatedAt: number;
+  claimedBy: string;
+  leaseExpiresAt: number;
+  replyTo: string;
+}
+
 export type SyncCollection = 'todos' | 'notes' | 'bookmarks' | 'events' | 'assets' | 'projects' | 'projectDocs';
 
 export interface Tombstone {
