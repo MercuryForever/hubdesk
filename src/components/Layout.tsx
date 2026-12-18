@@ -227,6 +227,15 @@ export default function Layout() {
             {theme === 'dark' ? <Sun size={18} className="shrink-0" /> : <Moon size={18} className="shrink-0" />}
             <span className="hidden md:inline">{theme === 'dark' ? '浅色模式' : '深色模式'}</span>
           </button>
+          <a
+            href="https://github.com/MercuryForever/hubdesk"
+            target="_blank"
+            rel="noreferrer"
+            title="Hubdesk 原创仓库（Mercury）· Apache-2.0"
+            className="hidden px-2.5 pt-1 text-[11px] text-zinc-400 transition-colors hover:text-indigo-600 md:block dark:text-zinc-500 dark:hover:text-indigo-300"
+          >
+            Hubdesk © Mercury · Apache-2.0
+          </a>
         </div>
       </aside>
 

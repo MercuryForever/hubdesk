@@ -4,6 +4,8 @@
 
 线上地址：<https://mercuryforever.github.io/hubdesk/>
 
+> Hubdesk 由 [Mercury](https://github.com/MercuryForever) 原创开发，基于 [Apache-2.0](./LICENSE) 开源，欢迎 fork 部署自己的实例。再发布或衍生时请保留 `LICENSE` 与 [`NOTICE`](./NOTICE) 中的署名与出处；原仓库：<https://github.com/MercuryForever/hubdesk>
+
 ## 功能
 
 - **待办**：快速录入，支持 `@项目`、`!high / !medium / !low` 优先级、`今天 / 明天 / 后天 / 周X / YYYY-MM-DD` 日期解析；按项目与完成状态管理。
@@ -121,3 +123,9 @@ scripts/inline.mjs       # 构建后内联 JS/CSS 为单文件
 - [x] M5 项目记忆模块与 Agent 接入（CLI / MCP / Skill）
 - [x] M6 Agent 互通层：记忆分层与规范 v1、Muse 双账号共享记忆、agent 收件箱与任务交接、工作台易读接口、cli/MCP 对齐、网页端 Agents 视图、定时轮询（设计稿见 [`docs/m6-agent-interop.md`](./docs/m6-agent-interop.md)）
 - [ ] 长期：临时信息互通与阅后即焚（加密/TTL）、同步延迟优化、Windows「另存为」挂载保存会话记忆
+
+## 许可证
+
+Hubdesk 基于 [Apache License 2.0](./LICENSE) 开源，版权归 Mercury 所有。你可以自由使用、复制、修改与再发布，包括部署自己的实例；条件是保留版权声明、`LICENSE` 全文与 [`NOTICE`](./NOTICE) 中的署名出处（Apache-2.0 第 4 条），修改过的文件需注明已做修改。
+
+「Hubdesk」名称与图标不在 Apache-2.0 授权范围内（第 6 条）。Fork 或镜像请勿自称原创，建议在你的仓库显著位置标注为 fork/镜像并链接回原仓库 <https://github.com/MercuryForever/hubdesk>，方便访客溯源。

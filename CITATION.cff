@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "如果你在项目或文章中引用 Hubdesk，请按如下方式署名。"
+title: Hubdesk
+authors:
+  - name: Mercury
+    website: "https://github.com/MercuryForever"
+repository-code: "https://github.com/MercuryForever/hubdesk"
+url: "https://mercuryforever.github.io/hubdesk/"
+license: Apache-2.0
+version: 0.1.0
+date-released: 2026-12-19

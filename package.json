@@ -2,6 +2,13 @@
   "name": "hubdesk",
   "private": true,
   "version": "0.1.0",
+  "author": "Mercury (https://github.com/MercuryForever)",
+  "homepage": "https://mercuryforever.github.io/hubdesk/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MercuryForever/hubdesk.git"
+  },
+  "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
