@@ -5,30 +5,12 @@
       <stop offset="1" stop-color="#8b5cf6"/>
     </linearGradient>
   </defs>
-
-  <rect width="512" height="512" rx="85" fill="url(#bg)"/>
-
-  <!-- triangle edges between ring outer edges (ring outer radius 46), drawn under rings -->
-  <g stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" fill="none">
-    <line x1="233" y1="167.8" x2="151" y2="309.9"/>
-    <line x1="279" y1="167.8" x2="361" y2="309.9"/>
-    <line x1="174" y1="349.7" x2="338" y2="349.7"/>
+  <rect width="512" height="512" rx="110" fill="url(#bg)"/>
+  <g transform="rotate(-24 256 256)">
+    <ellipse cx="256" cy="256" rx="168" ry="64" fill="none" stroke="#ffffff" stroke-width="16" opacity="0.9"/>
   </g>
-
-  <!-- spokes from center dot to ring outer edges -->
-  <g stroke="#FFFFFF" stroke-width="18" stroke-linecap="round">
-    <line x1="256" y1="276" x2="256" y2="174"/>
-    <line x1="256" y1="276" x2="167.8" y2="326.8"/>
-    <line x1="256" y1="276" x2="344.2" y2="326.8"/>
-  </g>
-
-  <!-- hollow ring nodes at the three corners -->
-  <g fill="none" stroke="#FFFFFF" stroke-width="26">
-    <circle cx="256" cy="128" r="33"/>
-    <circle cx="128" cy="349.7" r="33"/>
-    <circle cx="384" cy="349.7" r="33"/>
-  </g>
-
-  <!-- central solid dot -->
-  <circle cx="256" cy="276" r="36" fill="#FFFFFF"/>
+  <circle cx="256" cy="256" r="58" fill="#ffffff"/>
+  <circle cx="256" cy="256" r="26" fill="#6366f1"/>
+  <circle cx="402" cy="184" r="30" fill="#ffffff"/>
+  <circle cx="402" cy="184" r="13" fill="#8b5cf6"/>
 </svg>
