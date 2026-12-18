@@ -31,7 +31,7 @@ export default function ShortcutsDialog() {
               {s.keys.map((k, i) => (
                 <span key={i} className="flex items-center gap-1.5">
                   {i > 0 && <span className="text-xs text-zinc-400">然后</span>}
-                  <kbd className="rounded-md border border-zinc-300 bg-zinc-100 px-1.5 py-0.5 font-mono text-xs dark:border-zinc-700 dark:bg-zinc-800">
+                  <kbd className="rounded-md border border-zinc-300 bg-indigo-50 px-1.5 py-0.5 font-mono text-xs dark:border-indigo-400/25 dark:bg-white/10">
                     {k}
                   </kbd>
                 </span>

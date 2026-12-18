@@ -45,7 +45,7 @@ export default function ProjectLogPanel({ projectId, logs }: Props) {
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-3xl space-y-4 px-3 py-4 sm:px-5 md:px-8">
-        <section className="rounded-xl border border-zinc-200 bg-white p-3 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
+        <section className="rounded-2xl border border-indigo-100 bg-white p-3 sm:p-4 dark:border-indigo-400/15 dark:bg-[#151b31]/60">
           <div className="mb-2 flex items-center gap-2 text-sm font-medium">
             <Plus size={15} className="text-indigo-500" />
             添加进展
@@ -55,20 +55,20 @@ export default function ProjectLogPanel({ projectId, logs }: Props) {
             onChange={(e) => setContent(e.target.value)}
             rows={3}
             placeholder="记录阶段性进展、结论或下一步，例如：完成登录模块，待补充异常提示"
-            className="w-full resize-y rounded-lg border border-zinc-200 bg-transparent px-3 py-2 text-sm outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 dark:border-zinc-700 dark:focus:border-indigo-500"
+            className="w-full resize-y rounded-xl border border-indigo-100 bg-transparent px-3 py-2 text-sm outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 dark:border-indigo-400/25 dark:focus:border-indigo-500"
           />
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <input
               value={source}
               onChange={(e) => setSource(e.target.value)}
               placeholder="来源（可选，如 claude-code / 人工）"
-              className="h-8 min-w-0 flex-1 rounded-lg border border-zinc-200 bg-transparent px-2.5 text-xs outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 dark:border-zinc-700 dark:focus:border-indigo-500"
+              className="h-8 min-w-0 flex-1 rounded-xl border border-indigo-100 bg-transparent px-2.5 text-xs outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 dark:border-indigo-400/25 dark:focus:border-indigo-500"
             />
             <button
               type="button"
               onClick={() => void submit()}
               disabled={adding}
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-xs font-medium text-white transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 px-3 text-xs font-medium text-white transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Send size={13} /> {adding ? '添加中…' : '添加进展'}
             </button>
@@ -80,7 +80,7 @@ export default function ProjectLogPanel({ projectId, logs }: Props) {
         </section>
 
         {sorted.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-zinc-200 py-12 text-center text-sm text-zinc-500 dark:border-zinc-800">
+          <div className="rounded-2xl border border-dashed border-indigo-100 py-12 text-center text-sm text-zinc-500 dark:border-indigo-400/15">
             还没有进展记录
           </div>
         ) : (
@@ -117,7 +117,7 @@ function LogEntry({
 }) {
   const html = useMemo(() => renderMarkdown(item.content), [item.content]);
   return (
-    <li className="rounded-xl border border-zinc-200 bg-white p-3.5 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
+    <li className="rounded-2xl border border-indigo-100 bg-white p-3.5 sm:p-4 dark:border-indigo-400/15 dark:bg-[#151b31]/60">
       <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
         <span className="font-medium text-zinc-700 dark:text-zinc-200">{formatTime(item.createdAt)}</span>
         {item.source && (
@@ -138,7 +138,7 @@ function LogEntry({
             <button
               type="button"
               onClick={onCancelDelete}
-              className="rounded-md px-2 py-1 text-[11px] font-medium text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              className="rounded-md px-2 py-1 text-[11px] font-medium text-zinc-500 hover:bg-indigo-50 dark:hover:bg-white/5"
             >
               取消
             </button>

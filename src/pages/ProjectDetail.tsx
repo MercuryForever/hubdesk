@@ -48,7 +48,7 @@ export default function ProjectDetailPage() {
         <p className="text-sm">项目不存在或已被删除</p>
         <button
           onClick={() => navigate('/projects')}
-          className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          className="rounded-xl border border-indigo-100 px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-indigo-50 dark:border-indigo-400/25 dark:text-zinc-300 dark:hover:bg-white/5"
         >
           返回项目列表
         </button>
@@ -73,18 +73,18 @@ export default function ProjectDetailPage() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="shrink-0 border-b border-zinc-200 dark:border-zinc-800">
+      <div className="shrink-0 border-b border-indigo-100 dark:border-indigo-400/15">
         <div className="px-3 pt-3 sm:px-5 md:px-8">
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => navigate('/projects')}
               title="返回项目列表"
               aria-label="返回项目列表"
-              className="rounded-md p-1.5 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+              className="rounded-md p-1.5 text-zinc-500 transition-colors hover:bg-indigo-50 hover:text-zinc-800 dark:hover:bg-white/5 dark:hover:text-zinc-100"
             >
               <ArrowLeft size={18} />
             </button>
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
               <FolderKanban size={17} />
             </div>
             <div className="min-w-0 flex-1">
@@ -98,16 +98,16 @@ export default function ProjectDetailPage() {
                 type="button"
                 onClick={() => void handleCopyContext()}
                 title="复制供 agent 读取的精简上下文"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-100 px-2.5 py-1.5 text-xs font-medium text-zinc-600 transition-colors hover:bg-indigo-50 dark:border-indigo-400/25 dark:text-zinc-300 dark:hover:bg-white/5"
               >
-                {copied ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
+                {copied ? <Check size={13} className="text-sky-500" /> : <Copy size={13} />}
                 {copied ? '已复制' : '复制上下文'}
               </button>
               <button
                 type="button"
                 onClick={() => setEditOpen(true)}
                 title="编辑项目信息"
-                className="rounded-md p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                className="rounded-md p-1.5 text-zinc-400 transition-colors hover:bg-indigo-50 hover:text-zinc-700 dark:hover:bg-white/5 dark:hover:text-zinc-200"
               >
                 <Pencil size={15} />
               </button>
@@ -123,7 +123,7 @@ export default function ProjectDetailPage() {
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(false)}
-                    className="rounded-md px-2 py-1 text-xs font-medium text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                    className="rounded-md px-2 py-1 text-xs font-medium text-zinc-500 hover:bg-indigo-50 dark:hover:bg-white/5"
                   >
                     取消
                   </button>
@@ -180,7 +180,7 @@ export default function ProjectDetailPage() {
                 >
                   {DOC_KIND_META[t].label}
                   {count > 0 && (
-                    <span className="rounded-full bg-zinc-100 px-1.5 py-0.5 text-[10px] text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+                    <span className="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10px] text-zinc-500 dark:bg-white/10 dark:text-zinc-400">
                       {count}
                     </span>
                   )}
@@ -235,11 +235,11 @@ function ProjectNotesPanel({ projectId, notes }: { projectId: string; notes: Pro
     <div className="flex h-full min-h-0">
       <aside
         className={cn(
-          'flex w-full shrink-0 flex-col border-r border-zinc-200 bg-zinc-50/60 md:flex md:w-64 dark:border-zinc-800 dark:bg-zinc-900/30',
+          'flex w-full shrink-0 flex-col border-r border-indigo-100 bg-indigo-50/60 md:flex md:w-64 dark:border-indigo-400/15 dark:bg-[#151b31]/30',
           selected && 'max-md:hidden',
         )}
       >
-        <div className="flex items-center justify-between border-b border-zinc-200 p-3 dark:border-zinc-800">
+        <div className="flex items-center justify-between border-b border-indigo-100 p-3 dark:border-indigo-400/15">
           <span className="px-1 text-xs font-semibold text-zinc-600 dark:text-zinc-300">
             项目资料 <span className="font-normal text-zinc-400">{notes.length}</span>
           </span>
@@ -247,7 +247,7 @@ function ProjectNotesPanel({ projectId, notes }: { projectId: string; notes: Pro
             type="button"
             onClick={() => void create()}
             disabled={creating}
-            className="flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-500 disabled:opacity-50"
+            className="flex items-center gap-1 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-500 disabled:opacity-50"
           >
             <Plus size={13} /> 新建资料
           </button>
@@ -263,10 +263,10 @@ function ProjectNotesPanel({ projectId, notes }: { projectId: string; notes: Pro
                     type="button"
                     onClick={() => setSelectedId(d.id)}
                     className={cn(
-                      'w-full rounded-lg px-2.5 py-2 text-left transition-colors',
+                      'w-full rounded-xl px-2.5 py-2 text-left transition-colors',
                       selected?.id === d.id
                         ? 'bg-indigo-50 dark:bg-indigo-500/15'
-                        : 'hover:bg-zinc-200/50 dark:hover:bg-zinc-800/60',
+                        : 'hover:bg-zinc-200/50 dark:hover:bg-white/5/60',
                     )}
                   >
                     <div
@@ -297,7 +297,7 @@ function ProjectNotesPanel({ projectId, notes }: { projectId: string; notes: Pro
             <button
               type="button"
               onClick={() => setSelectedId(null)}
-              className="flex items-center gap-1.5 border-b border-zinc-200 px-3 py-2 text-xs font-medium text-zinc-500 md:hidden dark:border-zinc-800"
+              className="flex items-center gap-1.5 border-b border-indigo-100 px-3 py-2 text-xs font-medium text-zinc-500 md:hidden dark:border-indigo-400/15"
             >
               <ArrowLeft size={14} /> 返回资料列表
             </button>

@@ -8,7 +8,7 @@ import type { Asset, AssetType } from '../lib/types';
 import { cn, copyText, formatTime } from '../lib/utils';
 
 const inputCls =
-  'h-9 w-full rounded-lg border border-zinc-200 bg-transparent px-3 text-sm outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 dark:border-zinc-700 dark:focus:border-indigo-500';
+  'h-9 w-full rounded-xl border border-indigo-100 bg-transparent px-3 text-sm outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 dark:border-indigo-400/25 dark:focus:border-indigo-500';
 
 const typeMeta: Record<AssetType, { label: string; badge: string }> = {
   snippet: {
@@ -21,7 +21,7 @@ const typeMeta: Record<AssetType, { label: string; badge: string }> = {
   },
   template: {
     label: '模板',
-    badge: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
+    badge: 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300',
   },
   command: {
     label: '命令',
@@ -29,7 +29,7 @@ const typeMeta: Record<AssetType, { label: string; badge: string }> = {
   },
   other: {
     label: '其他',
-    badge: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
+    badge: 'bg-indigo-50 text-zinc-600 dark:bg-white/10 dark:text-zinc-300',
   },
 };
 
@@ -232,7 +232,7 @@ export default function AssetsPage() {
                 void importFiles(files);
               }}
             />
-            <div className="flex min-w-[10rem] flex-1 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 sm:flex-none dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex min-w-[10rem] flex-1 items-center gap-2 rounded-xl border border-indigo-100 bg-white px-2.5 sm:flex-none dark:border-indigo-400/15 dark:bg-[#151b31]">
               <Search size={14} className="shrink-0 text-zinc-400" />
               <input
                 value={search}
@@ -249,7 +249,7 @@ export default function AssetsPage() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:border-indigo-300 hover:text-indigo-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-indigo-500/50 dark:hover:text-indigo-400"
+                className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-indigo-100 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:border-indigo-300 hover:text-indigo-600 dark:border-indigo-400/25 dark:bg-[#151b31] dark:text-zinc-200 dark:hover:border-indigo-500/50 dark:hover:text-indigo-400"
               >
                 <Upload size={15} /> 选择文件
               </button>
@@ -258,7 +258,7 @@ export default function AssetsPage() {
                   setEditing(null);
                   setDialogOpen(true);
                 }}
-                className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
+                className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 px-3 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
               >
                 <Plus size={15} /> 添加素材
               </button>
@@ -275,7 +275,7 @@ export default function AssetsPage() {
                 'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
                 typeFilter === 'all'
                   ? 'bg-indigo-600 text-white'
-                  : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700',
+                  : 'bg-indigo-50 text-zinc-600 hover:bg-zinc-200 dark:bg-white/10 dark:text-zinc-400 dark:hover:bg-zinc-700',
               )}
             >
               全部
@@ -288,7 +288,7 @@ export default function AssetsPage() {
                   'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
                   typeFilter === key
                     ? 'bg-indigo-600 text-white'
-                    : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700',
+                    : 'bg-indigo-50 text-zinc-600 hover:bg-zinc-200 dark:bg-white/10 dark:text-zinc-400 dark:hover:bg-zinc-700',
                 )}
               >
                 {typeMeta[key].label}
@@ -301,7 +301,7 @@ export default function AssetsPage() {
               'flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
               favOnly
                 ? 'bg-amber-500 text-white'
-                : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700',
+                : 'bg-indigo-50 text-zinc-600 hover:bg-zinc-200 dark:bg-white/10 dark:text-zinc-400 dark:hover:bg-zinc-700',
             )}
           >
             <Star size={12} className={favOnly ? 'fill-current' : ''} /> 收藏
@@ -324,7 +324,7 @@ export default function AssetsPage() {
                   'rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors',
                   tagFilter === t
                     ? 'bg-indigo-600 text-white'
-                    : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700',
+                    : 'bg-indigo-50 text-zinc-500 hover:bg-zinc-200 dark:bg-white/10 dark:text-zinc-400 dark:hover:bg-zinc-700',
                 )}
               >
                 #{t}
@@ -334,7 +334,7 @@ export default function AssetsPage() {
         )}
 
         {filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-200 py-16 text-sm text-zinc-500 dark:border-zinc-800">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-indigo-100 py-16 text-sm text-zinc-500 dark:border-indigo-400/15">
             <Library size={28} strokeWidth={1.5} className="text-zinc-400" />
             {assets.length === 0
               ? '还没有素材，点击右上角「添加素材」或「选择文件」导入代码片段、Prompt 或常用命令'
@@ -382,11 +382,11 @@ function AssetCard({
 }) {
   const meta = typeMeta[asset.type];
   return (
-    <article className="group flex flex-col rounded-xl border border-zinc-200 bg-white p-4 transition-all hover:border-indigo-300 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-indigo-500/50">
+    <article className="group flex flex-col rounded-2xl border border-indigo-100 bg-white p-4 transition-all hover:border-indigo-300 hover:shadow-md dark:border-indigo-400/15 dark:bg-[#151b31] dark:hover:border-indigo-500/50">
       <div className="mb-2 flex items-center gap-2">
         <span className={cn('rounded-md px-1.5 py-0.5 text-[11px] font-medium', meta.badge)}>{meta.label}</span>
         {asset.language && (
-          <span className="rounded-md bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+          <span className="rounded-full bg-indigo-50 px-1.5 py-0.5 font-mono text-[11px] text-zinc-500 dark:bg-white/10 dark:text-zinc-400">
             {asset.language}
           </span>
         )}
@@ -413,20 +413,20 @@ function AssetCard({
       {asset.tags.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1">
           {asset.tags.map((t) => (
-            <span key={t} className="rounded bg-zinc-100 px-1.5 py-0.5 text-[11px] text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+            <span key={t} className="rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] text-zinc-500 dark:bg-white/10 dark:text-zinc-400">
               #{t}
             </span>
           ))}
         </div>
       )}
 
-      <div className="mt-4 flex items-center gap-1.5 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+      <div className="mt-4 flex items-center gap-1.5 border-t border-zinc-100 pt-3 dark:border-indigo-400/15">
         <button
           onClick={onCopy}
           className={cn(
-            'inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors',
+            'inline-flex items-center gap-1 rounded-xl px-2 py-1 text-xs font-medium transition-colors',
             copied
-              ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400'
+              ? 'bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-400'
               : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25',
           )}
         >
@@ -438,7 +438,7 @@ function AssetCard({
         <button
           onClick={onEdit}
           title="编辑"
-          className="rounded-md p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+          className="rounded-md p-1.5 text-zinc-400 transition-colors hover:bg-indigo-50 hover:text-zinc-700 dark:hover:bg-white/5 dark:hover:text-zinc-200"
         >
           <Pencil size={13} />
         </button>
@@ -579,13 +579,13 @@ function AssetDialog({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg px-3.5 py-2 text-sm font-medium text-zinc-500 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            className="rounded-xl px-3.5 py-2 text-sm font-medium text-zinc-500 transition-colors hover:bg-indigo-50 dark:hover:bg-white/5"
           >
             取消
           </button>
           <button
             type="submit"
-            className="rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
+            className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
           >
             保存
           </button>

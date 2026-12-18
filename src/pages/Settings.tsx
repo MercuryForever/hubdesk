@@ -31,19 +31,19 @@ import { formatTime } from '../lib/utils';
 import { syncStatusLabel, useSyncStore, type SyncStatus } from '../store/sync';
 
 const inputCls =
-  'h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-indigo-500';
+  'h-10 w-full rounded-xl border border-indigo-100 bg-white px-3 text-sm outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 dark:border-indigo-400/25 dark:bg-[#151b31] dark:focus:border-indigo-500';
 
 const primaryBtnCls =
-  'inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50';
 
 const secondaryBtnCls =
-  'inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3.5 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800';
+  'inline-flex items-center gap-1.5 rounded-xl border border-indigo-100 px-3.5 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-indigo-400/25 dark:text-zinc-200 dark:hover:bg-white/5';
 
 const statusTone: Record<SyncStatus, string> = {
   unconfigured: 'text-zinc-500',
   idle: 'text-zinc-500',
   syncing: 'text-indigo-600 dark:text-indigo-400',
-  ok: 'text-emerald-600 dark:text-emerald-400',
+  ok: 'text-sky-600 dark:text-sky-400',
   error: 'text-red-600 dark:text-red-400',
   offline: 'text-amber-600 dark:text-amber-400',
 };
@@ -220,7 +220,7 @@ export default function SettingsPage() {
           <p className="mt-1 text-sm text-zinc-500">数据同步与工作台配置</p>
         </header>
 
-        <section className="mb-5 rounded-xl border border-zinc-200 bg-white p-4 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900/60">
+        <section className="mb-5 rounded-2xl border border-indigo-100 bg-white p-4 sm:p-5 dark:border-indigo-400/15 dark:bg-[#151b31]/60">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <StatusIcon
@@ -247,13 +247,13 @@ export default function SettingsPage() {
             </button>
           </div>
           {lastError && (
-            <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-500/10 dark:text-red-400">
+            <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-500/10 dark:text-red-400">
               {lastError}
             </p>
           )}
         </section>
 
-        <section className="mb-5 rounded-xl border border-zinc-200 bg-white p-4 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900/60">
+        <section className="mb-5 rounded-2xl border border-indigo-100 bg-white p-4 sm:p-5 dark:border-indigo-400/15 dark:bg-[#151b31]/60">
           <div className="mb-4 flex items-center gap-2">
             <KeyRound size={17} className="text-zinc-400" />
             <h2 className="text-sm font-semibold">GitHub 数据仓库</h2>
@@ -317,7 +317,7 @@ export default function SettingsPage() {
                   type="button"
                   onClick={() => setShowToken((v) => !v)}
                   title={showToken ? '隐藏令牌' : '显示令牌'}
-                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1.5 text-zinc-400 transition-colors hover:bg-indigo-50 hover:text-zinc-600 dark:hover:bg-white/5 dark:hover:text-zinc-200"
                 >
                   {showToken ? <EyeOff size={15} /> : <Eye size={15} />}
                 </button>
@@ -336,9 +336,9 @@ export default function SettingsPage() {
 
             {formMsg && (
               <div
-                className={`flex items-start gap-2 rounded-lg px-3 py-2 text-xs ${
+                className={`flex items-start gap-2 rounded-xl px-3 py-2 text-xs ${
                   formMsg.type === 'ok'
-                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
+                    ? 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-400'
                     : 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400'
                 }`}
               >
@@ -351,7 +351,7 @@ export default function SettingsPage() {
               </div>
             )}
             {repoInfo && !repoInfo.private && (
-              <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
+              <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
                 当前数据仓库是公开的，同步数据文件将对所有人可见，建议改用私有仓库。
               </p>
             )}
@@ -370,7 +370,7 @@ export default function SettingsPage() {
                   <button
                     type="button"
                     onClick={handleClear}
-                    className="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-red-500"
+                    className="rounded-xl bg-red-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-red-500"
                   >
                     确认清除
                   </button>
@@ -383,7 +383,7 @@ export default function SettingsPage() {
                   type="button"
                   onClick={() => setConfirmClear(true)}
                   disabled={!configured && !token}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-zinc-800 dark:hover:text-red-400"
+                  className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-zinc-500 transition-colors hover:bg-indigo-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-white/5 dark:hover:text-red-400"
                 >
                   <Trash2 size={15} /> 清除配置
                 </button>
@@ -392,7 +392,7 @@ export default function SettingsPage() {
           </form>
         </section>
 
-        <section className="mb-5 rounded-xl border border-zinc-200 bg-white p-4 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900/60">
+        <section className="mb-5 rounded-2xl border border-indigo-100 bg-white p-4 sm:p-5 dark:border-indigo-400/15 dark:bg-[#151b31]/60">
           <div className="mb-1 flex items-center gap-2">
             <Database size={17} className="text-zinc-400" />
             <h2 className="text-sm font-semibold">数据备份</h2>
@@ -421,7 +421,7 @@ export default function SettingsPage() {
           </div>
 
           {pendingImport && (
-            <div className="mt-4 rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-xs dark:border-zinc-800 dark:bg-zinc-900/60">
+            <div className="mt-4 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 text-xs dark:border-indigo-400/15 dark:bg-[#151b31]/60">
               <div className="truncate font-medium text-zinc-700 dark:text-zinc-200">{pendingImport.fileName}</div>
               <div className="mt-1 text-zinc-500">
                 导出时间：{formatExportedAt(pendingImport.exportedAt)} · 待办 {pendingImport.snapshot.todos.length} · 项目{' '}
@@ -439,7 +439,7 @@ export default function SettingsPage() {
                     type="button"
                     onClick={() => void handleImportBackup('replace')}
                     disabled={importing}
-                    className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-xl bg-red-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {importing ? '导入中…' : '确认覆盖'}
                   </button>
@@ -447,7 +447,7 @@ export default function SettingsPage() {
                     type="button"
                     onClick={() => setConfirmReplace(false)}
                     disabled={importing}
-                    className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-colors hover:bg-zinc-200 dark:hover:bg-zinc-800"
+                    className="rounded-xl px-3 py-1.5 text-xs font-medium text-zinc-500 transition-colors hover:bg-zinc-200 dark:hover:bg-white/5"
                   >
                     取消
                   </button>
@@ -458,7 +458,7 @@ export default function SettingsPage() {
                     type="button"
                     onClick={() => void handleImportBackup('merge')}
                     disabled={importing}
-                    className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {importing ? '导入中…' : '合并导入'}
                   </button>
@@ -466,7 +466,7 @@ export default function SettingsPage() {
                     type="button"
                     onClick={() => setConfirmReplace(true)}
                     disabled={importing}
-                    className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-500/10"
+                    className="rounded-xl border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-500/10"
                   >
                     覆盖还原
                   </button>
@@ -474,7 +474,7 @@ export default function SettingsPage() {
                     type="button"
                     onClick={() => setPendingImport(null)}
                     disabled={importing}
-                    className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-colors hover:bg-zinc-200 dark:hover:bg-zinc-800"
+                    className="rounded-xl px-3 py-1.5 text-xs font-medium text-zinc-500 transition-colors hover:bg-zinc-200 dark:hover:bg-white/5"
                   >
                     取消
                   </button>
@@ -485,9 +485,9 @@ export default function SettingsPage() {
 
           {backupMsg && (
             <div
-              className={`mt-4 flex items-start gap-2 rounded-lg px-3 py-2 text-xs ${
+              className={`mt-4 flex items-start gap-2 rounded-xl px-3 py-2 text-xs ${
                 backupMsg.type === 'ok'
-                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
+                  ? 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-400'
                   : 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400'
               }`}
             >
@@ -501,12 +501,12 @@ export default function SettingsPage() {
           )}
         </section>
 
-        <section className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-4 text-sm leading-relaxed text-zinc-600 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900/40 dark:text-zinc-400">
+        <section className="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4 text-sm leading-relaxed text-zinc-600 sm:p-5 dark:border-indigo-400/15 dark:bg-[#151b31]/40 dark:text-zinc-400">
           <h2 className="mb-2 text-sm font-semibold text-zinc-800 dark:text-zinc-100">如何配置同步</h2>
           <ol className="list-decimal space-y-1.5 pl-5 text-xs md:text-sm">
             <li>
               新建一个<strong className="font-medium text-zinc-800 dark:text-zinc-200">私有</strong>仓库，例如{' '}
-              <code className="rounded bg-zinc-200/60 px-1 font-mono text-[11px] dark:bg-zinc-800">your-data-repo</code>
+              <code className="rounded bg-zinc-200/60 px-1 font-mono text-[11px] dark:bg-white/10">your-data-repo</code>
               （不要用代码仓库，避免数据进入公开仓库）。
             </li>
             <li>
@@ -520,12 +520,12 @@ export default function SettingsPage() {
                 github.com/settings/personal-access-tokens/new <ExternalLink size={11} />
               </a>
               ，Repository access 只选该数据仓库，Repository permissions 中把{' '}
-              <code className="rounded bg-zinc-200/60 px-1 font-mono text-[11px] dark:bg-zinc-800">Contents</code> 设为{' '}
+              <code className="rounded bg-zinc-200/60 px-1 font-mono text-[11px] dark:bg-white/10">Contents</code> 设为{' '}
               Read and write（Metadata 会自动带上只读）。
             </li>
             <li>把仓库名和令牌填入上方并测试连接；其他设备用同一仓库与令牌配置后即可自动同步。</li>
           </ol>
-          <p className="mt-3 border-t border-zinc-200 pt-3 text-xs dark:border-zinc-800">
+          <p className="mt-3 border-t border-indigo-100 pt-3 text-xs dark:border-indigo-400/15">
             数据存放在私有仓库的 <code className="font-mono">data/</code> 目录（todos / projects / projectDocs / notes /
             bookmarks / events / assets / tombstones 八个 JSON 文件），通过 GitHub Git Data API 批量提交，按条目
             updatedAt 合并，删除用 tombstone 记录并在设备间传播。项目记忆也可以通过仓库内的 CLI 读写（见{' '}

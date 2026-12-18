@@ -24,7 +24,7 @@ const STATUS_META: Record<AgentMessage['status'], { label: string; cls: string }
   },
   done: {
     label: '已完成',
-    cls: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
+    cls: 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300',
   },
 };
 
@@ -53,7 +53,7 @@ function relativeTime(ts: number, now: number): string {
 function presence(agent: AgentRecord, now: number): { label: string; dotCls: string } {
   const diff = now - agent.lastSeenAt;
   if (agent.lastSeenAt && diff <= ACTIVE_WINDOW_MS) {
-    return { label: '活跃', dotCls: 'bg-emerald-500' };
+    return { label: '活跃', dotCls: 'bg-sky-500' };
   }
   if (agent.lastSeenAt && diff <= 24 * 60 * 60 * 1000) {
     return { label: '今日活跃', dotCls: 'bg-amber-500' };
@@ -158,7 +158,7 @@ export default function AgentsPage() {
             <button
               onClick={() => void refresh()}
               disabled={loading}
-              className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-300 disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-zinc-700"
+              className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-indigo-100 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-300 disabled:opacity-50 dark:border-indigo-400/15 dark:bg-[#151b31] dark:text-zinc-200 dark:hover:border-zinc-700"
             >
               <RefreshCw size={15} className={cn(loading && 'animate-spin')} />
               {loading ? '刷新中…' : '刷新'}
@@ -167,38 +167,38 @@ export default function AgentsPage() {
         </header>
 
         {!configured ? (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-zinc-200 py-16 text-center text-sm text-zinc-500 dark:border-zinc-800">
+          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-indigo-100 py-16 text-center text-sm text-zinc-500 dark:border-indigo-400/15">
             <Bot size={30} strokeWidth={1.5} className="text-zinc-400" />
             <p className="max-w-sm px-4">
               Agents 视图从数据仓库只读拉取 agent 名册与收件箱，需要先配置 GitHub 数据仓库同步。
             </p>
             <button
               onClick={() => navigate('/settings')}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-500"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-500"
             >
               <Settings size={14} /> 去设置页配置
             </button>
           </div>
         ) : error && !data ? (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-red-200 py-16 text-center text-sm text-zinc-500 dark:border-red-500/30">
+          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-red-200 py-16 text-center text-sm text-zinc-500 dark:border-red-500/30">
             <AlertTriangle size={30} strokeWidth={1.5} className="text-red-400" />
             <p className="max-w-md px-4">{error}</p>
             <button
               onClick={() => void refresh()}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-500 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-500 disabled:opacity-50"
             >
               <RefreshCw size={14} className={cn(loading && 'animate-spin')} /> 重试
             </button>
           </div>
         ) : !data ? (
-          <div className="rounded-xl border border-dashed border-zinc-200 py-16 text-center text-sm text-zinc-500 dark:border-zinc-800">
+          <div className="rounded-2xl border border-dashed border-indigo-100 py-16 text-center text-sm text-zinc-500 dark:border-indigo-400/15">
             正在拉取 agent 名册与收件箱…
           </div>
         ) : (
           <>
             {error && (
-              <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+              <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
                 <AlertTriangle size={14} className="shrink-0" />
                 <span className="min-w-0 flex-1">刷新失败：{error}（下方为上次拉取的数据）</span>
                 <button
@@ -214,7 +214,7 @@ export default function AgentsPage() {
             <section>
               <h2 className="mb-3 text-sm font-semibold text-zinc-700 dark:text-zinc-200">名册</h2>
               {data.agents.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-zinc-200 py-10 text-center text-sm text-zinc-500 dark:border-zinc-800">
+                <div className="rounded-2xl border border-dashed border-indigo-100 py-10 text-center text-sm text-zinc-500 dark:border-indigo-400/15">
                   还没有 agent 注册。agent 通过 helper 或 CLI 的 agent register 注册后会出现在这里。
                 </div>
               ) : (
@@ -224,10 +224,10 @@ export default function AgentsPage() {
                     return (
                       <div
                         key={agent.id}
-                        className="flex flex-col rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/60"
+                        className="flex flex-col rounded-2xl border border-indigo-100 bg-white p-4 dark:border-indigo-400/15 dark:bg-[#151b31]/60"
                       >
                         <div className="flex items-start gap-2.5">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
                             <Bot size={18} />
                           </div>
                           <div className="min-w-0 flex-1">
@@ -249,7 +249,7 @@ export default function AgentsPage() {
                             {agent.capabilities.map((cap) => (
                               <span
                                 key={cap}
-                                className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
+                                className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] text-zinc-500 dark:bg-white/10 dark:text-zinc-400"
                               >
                                 {cap}
                               </span>
@@ -273,7 +273,7 @@ export default function AgentsPage() {
                   <Inbox size={15} /> 收件箱
                   <span className="font-normal text-zinc-400">（{filtered.length} 条）</span>
                 </h2>
-                <div className="flex rounded-lg border border-zinc-200 bg-white p-0.5 dark:border-zinc-800 dark:bg-zinc-900">
+                <div className="flex rounded-xl border border-indigo-100 bg-white p-0.5 dark:border-indigo-400/15 dark:bg-[#151b31]">
                   {STATUS_FILTERS.map((filter) => (
                     <button
                       key={filter.value}
@@ -293,7 +293,7 @@ export default function AgentsPage() {
                   value={agentFilter}
                   onChange={(e) => setAgentFilter(e.target.value)}
                   aria-label="按 agent 过滤"
-                  className="h-8 rounded-lg border border-zinc-200 bg-white px-2 text-xs text-zinc-700 outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                  className="h-8 rounded-xl border border-indigo-100 bg-white px-2 text-xs text-zinc-700 outline-none dark:border-indigo-400/15 dark:bg-[#151b31] dark:text-zinc-200"
                 >
                   <option value="all">全部 agent</option>
                   {data.agents.map((agent) => (
@@ -305,11 +305,11 @@ export default function AgentsPage() {
               </div>
 
               {data.messages.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-zinc-200 py-10 text-center text-sm text-zinc-500 dark:border-zinc-800">
+                <div className="rounded-2xl border border-dashed border-indigo-100 py-10 text-center text-sm text-zinc-500 dark:border-indigo-400/15">
                   收件箱是空的，还没有 agent 互相留言。
                 </div>
               ) : filtered.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-zinc-200 py-10 text-center text-sm text-zinc-500 dark:border-zinc-800">
+                <div className="rounded-2xl border border-dashed border-indigo-100 py-10 text-center text-sm text-zinc-500 dark:border-indigo-400/15">
                   没有符合过滤条件的消息
                 </div>
               ) : (
@@ -323,10 +323,10 @@ export default function AgentsPage() {
                     return (
                       <article
                         key={message.id}
-                        className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/60"
+                        className="rounded-2xl border border-indigo-100 bg-white p-4 dark:border-indigo-400/15 dark:bg-[#151b31]/60"
                       >
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs">
-                          <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                          <span className="rounded-full bg-indigo-50 px-2 py-0.5 font-medium text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
                             {KIND_LABELS[message.kind]}
                           </span>
                           <span className={cn('rounded-full px-2 py-0.5 font-medium', status.cls)}>
@@ -378,7 +378,7 @@ export default function AgentsPage() {
                   {filtered.length > visibleCount && (
                     <button
                       onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
-                      className="rounded-lg border border-zinc-200 bg-white py-2 text-sm font-medium text-zinc-600 transition-colors hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-700"
+                      className="rounded-xl border border-indigo-100 bg-white py-2 text-sm font-medium text-zinc-600 transition-colors hover:border-zinc-300 dark:border-indigo-400/15 dark:bg-[#151b31] dark:text-zinc-300 dark:hover:border-zinc-700"
                     >
                       显示更多（还剩 {filtered.length - visibleCount} 条）
                     </button>
