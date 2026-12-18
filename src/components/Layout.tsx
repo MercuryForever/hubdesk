@@ -36,22 +36,11 @@ function LogoMark({ size = 16 }: { size?: number }) {
       fill="none"
       aria-hidden="true"
     >
-      <g stroke="currentColor" strokeWidth={24} strokeLinecap="round" fill="none">
-        <line x1="233" y1="167.8" x2="151" y2="309.9" />
-        <line x1="279" y1="167.8" x2="361" y2="309.9" />
-        <line x1="174" y1="349.7" x2="338" y2="349.7" />
+      <g transform="rotate(-24 256 256)">
+        <ellipse cx="256" cy="256" rx="190" ry="72" fill="none" stroke="currentColor" strokeWidth={34} opacity={0.9} />
       </g>
-      <g stroke="currentColor" strokeWidth={18} strokeLinecap="round">
-        <line x1="256" y1="276" x2="256" y2="174" />
-        <line x1="256" y1="276" x2="167.8" y2="326.8" />
-        <line x1="256" y1="276" x2="344.2" y2="326.8" />
-      </g>
-      <g fill="none" stroke="currentColor" strokeWidth={26}>
-        <circle cx="256" cy="128" r="33" />
-        <circle cx="128" cy="349.7" r="33" />
-        <circle cx="384" cy="349.7" r="33" />
-      </g>
-      <circle cx="256" cy="276" r="36" fill="currentColor" />
+      <circle cx="256" cy="256" r="72" fill="currentColor" />
+      <circle cx="430" cy="168" r="42" fill="currentColor" />
     </svg>
   );
 }
