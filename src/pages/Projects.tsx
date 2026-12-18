@@ -89,7 +89,7 @@ export default function ProjectsPage() {
             </p>
           </div>
           <div className="flex w-full items-center gap-2 sm:w-auto">
-            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 sm:flex-none dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-indigo-100 bg-white px-2.5 sm:flex-none dark:border-indigo-400/15 dark:bg-[#151b31]">
               <Search size={14} className="shrink-0 text-zinc-400" />
               <input
                 value={search}
@@ -105,7 +105,7 @@ export default function ProjectsPage() {
             </div>
             <button
               onClick={() => setDialogOpen(true)}
-              className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
+              className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 px-3 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
             >
               <Plus size={15} /> 新建项目
             </button>
@@ -113,18 +113,18 @@ export default function ProjectsPage() {
         </header>
 
         {projects && projects.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-zinc-200 py-16 text-sm text-zinc-500 dark:border-zinc-800">
+          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-indigo-100 py-16 text-sm text-zinc-500 dark:border-indigo-400/15">
             <FolderKanban size={30} strokeWidth={1.5} className="text-zinc-400" />
             <p>还没有项目，新建一个项目来集中管理 README、计划和进度</p>
             <button
               onClick={() => setDialogOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-500"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-500"
             >
               <Plus size={14} /> 新建项目
             </button>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-zinc-200 py-16 text-center text-sm text-zinc-500 dark:border-zinc-800">
+          <div className="rounded-2xl border border-dashed border-indigo-100 py-16 text-center text-sm text-zinc-500 dark:border-indigo-400/15">
             没有匹配的项目
           </div>
         ) : (
@@ -138,10 +138,10 @@ export default function ProjectsPage() {
                 <button
                   key={p.id}
                   onClick={() => openProject(p)}
-                  className="flex min-h-40 flex-col rounded-xl border border-zinc-200 bg-white p-4 text-left transition-all hover:border-indigo-300 hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-900/60 dark:hover:border-indigo-500/50"
+                  className="flex min-h-40 flex-col rounded-2xl border border-indigo-100 bg-white p-4 text-left transition-all hover:border-indigo-300 hover:shadow-sm dark:border-indigo-400/15 dark:bg-[#151b31]/60 dark:hover:border-indigo-500/50"
                 >
                   <div className="flex items-start gap-2.5">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
                       <FolderKanban size={18} />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -163,7 +163,7 @@ export default function ProjectsPage() {
                       {p.tags.slice(0, 4).map((tag) => (
                         <span
                           key={tag}
-                          className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
+                          className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] text-zinc-500 dark:bg-white/10 dark:text-zinc-400"
                         >
                           #{tag}
                         </span>

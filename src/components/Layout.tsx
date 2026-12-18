@@ -74,7 +74,7 @@ const mobilePrimaryItems = navItems.filter((item) => MOBILE_PRIMARY_PATHS.has(it
 const mobileMoreItems = navItems.filter((item) => !MOBILE_PRIMARY_PATHS.has(item.to));
 
 const sideBtnCls =
-  'flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100';
+  'flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium text-zinc-600 transition-colors hover:bg-white/70 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-100';
 
 function isEditable(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
@@ -140,10 +140,10 @@ export default function Layout() {
   }, [navigate]);
 
   return (
-    <div className="flex h-dvh flex-col bg-white text-zinc-900 md:flex-row dark:bg-zinc-950 dark:text-zinc-100">
-      <header className="flex min-h-12 shrink-0 items-center justify-between border-b border-zinc-200 bg-white px-4 pt-[env(safe-area-inset-top)] md:hidden dark:border-zinc-800 dark:bg-zinc-950">
+    <div className="flex h-dvh flex-col bg-[#f6f7fc] text-zinc-900 md:flex-row dark:bg-[#0b0e1a] dark:text-zinc-100">
+      <header className="flex min-h-12 shrink-0 items-center justify-between border-b border-indigo-100 bg-[#eef0fa]/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur md:hidden dark:border-indigo-400/10 dark:bg-[#11162a]/90">
         <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-500 text-white shadow-md shadow-indigo-500/25">
             <LogoMark size={15} />
           </div>
           <span className="text-sm font-semibold">Hubdesk</span>
@@ -154,7 +154,7 @@ export default function Layout() {
             onClick={toggleTheme}
             title={theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'}
             aria-label={theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'}
-            className="rounded-lg p-2 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+            className="rounded-xl p-2 text-zinc-500 transition-colors hover:bg-indigo-50 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-100"
           >
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
           </button>
@@ -162,7 +162,7 @@ export default function Layout() {
             onClick={() => setQuickCaptureOpen(true)}
             title="快速记录"
             aria-label="快速记录"
-            className="rounded-lg p-2 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+            className="rounded-xl p-2 text-zinc-500 transition-colors hover:bg-indigo-50 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-100"
           >
             <SquarePen size={18} />
           </button>
@@ -170,16 +170,16 @@ export default function Layout() {
             onClick={() => setPaletteOpen(true)}
             title="命令面板"
             aria-label="打开命令面板"
-            className="rounded-lg p-2 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+            className="rounded-xl p-2 text-zinc-500 transition-colors hover:bg-indigo-50 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-100"
           >
             <Command size={18} />
           </button>
         </div>
       </header>
 
-      <aside className="hidden w-14 shrink-0 flex-col border-r border-zinc-200 bg-zinc-50/80 md:flex md:w-56 dark:border-zinc-800 dark:bg-zinc-900/40">
+      <aside className="hidden w-14 shrink-0 flex-col border-r border-indigo-100 bg-[#eef0fa] md:flex md:w-56 dark:border-indigo-400/10 dark:bg-[#11162a]">
         <div className="flex h-14 items-center gap-2.5 px-3 md:px-4">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-500 text-white shadow-md shadow-indigo-500/25">
             <LogoMark size={17} />
           </div>
           <div className="hidden min-w-0 md:block">
@@ -196,10 +196,10 @@ export default function Layout() {
               title={item.label}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors',
-                  'text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100',
+                  'relative flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium transition-colors',
+                  'text-zinc-600 hover:bg-white/70 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-100',
                   isActive &&
-                    'bg-indigo-50 text-indigo-700 hover:bg-indigo-50 hover:text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300',
+                    'bg-white text-indigo-700 shadow-sm shadow-indigo-500/10 before:absolute before:top-1/2 before:left-0 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-full before:bg-gradient-to-b before:from-indigo-600 before:to-violet-500 hover:bg-white hover:text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200 dark:shadow-none dark:hover:bg-indigo-500/15 dark:hover:text-indigo-200',
                 )
               }
             >
@@ -210,25 +210,25 @@ export default function Layout() {
 
           <button
             onClick={() => setPaletteOpen(true)}
-            className="mt-4 hidden items-center justify-between rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-500 transition-colors hover:border-zinc-300 hover:text-zinc-700 md:flex dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-200"
+            className="mt-4 hidden items-center justify-between rounded-2xl border border-indigo-100 bg-white/70 px-2.5 py-1.5 text-xs text-zinc-500 transition-colors hover:border-indigo-200 hover:text-zinc-700 md:flex dark:border-indigo-400/10 dark:bg-white/5 dark:text-zinc-400 dark:hover:border-indigo-400/25 dark:hover:text-zinc-200"
           >
             <span className="flex items-center gap-1.5">
               <Command size={13} /> 命令面板
             </span>
-            <kbd className="rounded bg-zinc-100 px-1 font-mono text-[10px] dark:bg-zinc-800">⌘K</kbd>
+            <kbd className="rounded bg-indigo-50 px-1 font-mono text-[10px] dark:bg-white/10">⌘K</kbd>
           </button>
           <button
             onClick={() => setQuickCaptureOpen(true)}
-            className="mt-1.5 hidden items-center justify-between rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-500 transition-colors hover:border-zinc-300 hover:text-zinc-700 md:flex dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-200"
+            className="mt-1.5 hidden items-center justify-between rounded-2xl border border-indigo-100 bg-white/70 px-2.5 py-1.5 text-xs text-zinc-500 transition-colors hover:border-indigo-200 hover:text-zinc-700 md:flex dark:border-indigo-400/10 dark:bg-white/5 dark:text-zinc-400 dark:hover:border-indigo-400/25 dark:hover:text-zinc-200"
           >
             <span className="flex items-center gap-1.5">
               <SquarePen size={13} /> 快速记录
             </span>
-            <kbd className="rounded bg-zinc-100 px-1 font-mono text-[10px] dark:bg-zinc-800">⇧⌘K</kbd>
+            <kbd className="rounded bg-indigo-50 px-1 font-mono text-[10px] dark:bg-white/10">⇧⌘K</kbd>
           </button>
         </nav>
 
-        <div className="flex flex-col gap-1 border-t border-zinc-200 p-2 md:p-3 dark:border-zinc-800">
+        <div className="flex flex-col gap-1 border-t border-indigo-100 p-2 md:p-3 dark:border-indigo-400/10">
           <SyncIndicator />
           <button onClick={() => setShortcutsOpen(true)} title="快捷键" className={sideBtnCls}>
             <Keyboard size={18} className="shrink-0" />
@@ -245,7 +245,7 @@ export default function Layout() {
         <Outlet />
       </main>
 
-      <nav className="flex shrink-0 items-stretch border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden dark:border-zinc-800 dark:bg-zinc-950">
+      <nav className="flex shrink-0 items-stretch border-t border-indigo-100 bg-[#eef0fa]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden dark:border-indigo-400/10 dark:bg-[#11162a]/95">
         {mobilePrimaryItems.map((item) => (
           <NavLink
             key={item.to}
@@ -253,9 +253,9 @@ export default function Layout() {
             title={item.label}
             className={({ isActive }) =>
               cn(
-                'flex min-w-0 flex-1 flex-col items-center gap-0.5 px-0.5 py-1.5 text-[10px] font-medium transition-colors',
+                'relative flex min-w-0 flex-1 flex-col items-center gap-0.5 px-0.5 py-1.5 text-[10px] font-medium transition-colors',
                 isActive
-                  ? 'text-indigo-600 dark:text-indigo-400'
+                  ? 'text-indigo-600 after:absolute after:bottom-0.5 after:left-1/2 after:h-1 after:w-1 after:-translate-x-1/2 after:rounded-full after:bg-gradient-to-r after:from-indigo-600 after:to-violet-500 dark:text-indigo-300'
                   : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200',
               )
             }
@@ -293,10 +293,10 @@ export default function Layout() {
                   navigate(item.to);
                 }}
                 className={cn(
-                  'flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors',
+                  'flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm font-medium transition-colors',
                   active
                     ? 'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-500/40 dark:bg-indigo-500/15 dark:text-indigo-300'
-                    : 'border-zinc-200 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800',
+                    : 'border-indigo-100 text-zinc-700 hover:bg-indigo-50 dark:border-indigo-400/25 dark:text-zinc-200 dark:hover:bg-white/5',
                 )}
               >
                 <item.icon size={17} className="shrink-0" />
@@ -321,7 +321,7 @@ function useSyncIndicator() {
   const label = configured ? syncStatusLabel(status) : '未配置同步';
   const tone =
     status === 'ok'
-      ? 'text-emerald-600 dark:text-emerald-400'
+      ? 'text-sky-600 dark:text-sky-400'
       : status === 'syncing'
         ? 'text-indigo-600 dark:text-indigo-400'
         : status === 'error'
@@ -371,7 +371,7 @@ function MobileSyncButton() {
       onClick={onClick}
       title={title}
       aria-label={label}
-      className={cn('rounded-lg p-2 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800', tone || 'text-zinc-500 dark:text-zinc-400')}
+      className={cn('rounded-xl p-2 transition-colors hover:bg-indigo-50 dark:hover:bg-white/5', tone || 'text-zinc-500 dark:text-zinc-400')}
     >
       <Icon size={18} className={cn(syncing && 'animate-spin')} />
     </button>

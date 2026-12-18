@@ -18,16 +18,16 @@ import { useSearchParams } from 'react-router-dom';
 import { copyText, cn } from '../lib/utils';
 
 const textareaCls =
-  'w-full resize-y rounded-lg border border-zinc-200 bg-white p-3 font-mono text-xs leading-relaxed outline-none transition-colors focus:border-indigo-400 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-indigo-500';
+  'w-full resize-y rounded-xl border border-indigo-100 bg-white p-3 font-mono text-xs leading-relaxed outline-none transition-colors focus:border-indigo-400 dark:border-indigo-400/25 dark:bg-[#151b31] dark:focus:border-indigo-500';
 
 const inputCls =
-  'h-9 rounded-lg border border-zinc-200 bg-white px-3 text-sm outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-indigo-500';
+  'h-9 rounded-xl border border-indigo-100 bg-white px-3 text-sm outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 dark:border-indigo-400/25 dark:bg-[#151b31] dark:focus:border-indigo-500';
 
 const btnCls =
-  'inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800';
+  'inline-flex items-center gap-1.5 rounded-xl border border-indigo-100 px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-indigo-400/25 dark:text-zinc-200 dark:hover:bg-white/5';
 
 const primaryBtnCls =
-  'inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50';
 
 function CopyButton({ text, label = '复制' }: { text: string; label?: string }) {
   const [copied, setCopied] = useState(false);
@@ -45,7 +45,7 @@ function CopyButton({ text, label = '复制' }: { text: string; label?: string }
       disabled={!text}
       className={btnCls}
     >
-      {copied ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
+      {copied ? <Check size={13} className="text-sky-500" /> : <Copy size={13} />}
       {copied ? '已复制' : label}
     </button>
   );
@@ -130,10 +130,10 @@ function JsonTool() {
         </div>
         <div>
           <FieldLabel>结果</FieldLabel>
-          <textarea readOnly value={output} rows={12} spellCheck={false} placeholder="格式化结果会显示在这里" className={cn(textareaCls, 'bg-zinc-50 dark:bg-zinc-900/60')} />
+          <textarea readOnly value={output} rows={12} spellCheck={false} placeholder="格式化结果会显示在这里" className={cn(textareaCls, 'bg-indigo-50/60 dark:bg-[#151b31]/60')} />
         </div>
       </div>
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 font-mono text-xs text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>}
+      {error && <p className="rounded-xl bg-red-50 px-3 py-2 font-mono text-xs text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>}
     </ToolShell>
   );
 }
@@ -171,7 +171,7 @@ function Base64Tool() {
     <ToolShell
       actions={
         <>
-          <div className="flex items-center gap-0.5 rounded-lg bg-zinc-100 p-0.5 dark:bg-zinc-800">
+          <div className="flex items-center gap-0.5 rounded-xl bg-indigo-50 p-0.5 dark:bg-white/10">
             {(['encode', 'decode'] as const).map((m) => (
               <button
                 key={m}
@@ -218,10 +218,10 @@ function Base64Tool() {
         </div>
         <div>
           <FieldLabel>结果</FieldLabel>
-          <textarea readOnly value={output} rows={10} spellCheck={false} placeholder="结果" className={cn(textareaCls, 'bg-zinc-50 dark:bg-zinc-900/60')} />
+          <textarea readOnly value={output} rows={10} spellCheck={false} placeholder="结果" className={cn(textareaCls, 'bg-indigo-50/60 dark:bg-[#151b31]/60')} />
         </div>
       </div>
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>}
+      {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>}
     </ToolShell>
   );
 }
@@ -243,7 +243,7 @@ function UrlTool() {
     <ToolShell
       actions={
         <>
-          <div className="flex items-center gap-0.5 rounded-lg bg-zinc-100 p-0.5 dark:bg-zinc-800">
+          <div className="flex items-center gap-0.5 rounded-xl bg-indigo-50 p-0.5 dark:bg-white/10">
             {(['encode', 'decode'] as const).map((m) => (
               <button
                 key={m}
@@ -290,10 +290,10 @@ function UrlTool() {
         </div>
         <div>
           <FieldLabel>结果</FieldLabel>
-          <textarea readOnly value={output} rows={10} spellCheck={false} placeholder="结果" className={cn(textareaCls, 'bg-zinc-50 dark:bg-zinc-900/60')} />
+          <textarea readOnly value={output} rows={10} spellCheck={false} placeholder="结果" className={cn(textareaCls, 'bg-indigo-50/60 dark:bg-[#151b31]/60')} />
         </div>
       </div>
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>}
+      {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>}
     </ToolShell>
   );
 }
@@ -333,24 +333,24 @@ function TimestampTool() {
 
   return (
     <ToolShell>
-      <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/50">
+      <div className="rounded-2xl border border-indigo-100 bg-white p-4 dark:border-indigo-400/15 dark:bg-[#151b31]/50">
         <FieldLabel>当前时间</FieldLabel>
         <div className="grid gap-2 sm:grid-cols-3">
-          <div className="rounded-lg bg-zinc-50 p-2.5 dark:bg-zinc-800/60">
+          <div className="rounded-xl bg-indigo-50/60 p-2.5 dark:bg-white/10/60">
             <div className="text-[11px] text-zinc-400">秒</div>
             <div className="mt-0.5 flex items-center justify-between gap-2">
               <span className="font-mono text-sm">{Math.floor(now / 1000)}</span>
               <CopyButton text={String(Math.floor(now / 1000))} label="" />
             </div>
           </div>
-          <div className="rounded-lg bg-zinc-50 p-2.5 dark:bg-zinc-800/60">
+          <div className="rounded-xl bg-indigo-50/60 p-2.5 dark:bg-white/10/60">
             <div className="text-[11px] text-zinc-400">毫秒</div>
             <div className="mt-0.5 flex items-center justify-between gap-2">
               <span className="font-mono text-sm">{now}</span>
               <CopyButton text={String(now)} label="" />
             </div>
           </div>
-          <div className="rounded-lg bg-zinc-50 p-2.5 dark:bg-zinc-800/60">
+          <div className="rounded-xl bg-indigo-50/60 p-2.5 dark:bg-white/10/60">
             <div className="text-[11px] text-zinc-400">本地时间</div>
             <div className="mt-0.5 font-mono text-sm">{new Date(now).toLocaleString('zh-CN', { hour12: false })}</div>
           </div>
@@ -358,7 +358,7 @@ function TimestampTool() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+        <div className="rounded-2xl border border-indigo-100 p-4 dark:border-indigo-400/15">
           <FieldLabel>时间戳 → 日期（自动识别秒 / 毫秒）</FieldLabel>
           <input
             value={tsInput}
@@ -375,7 +375,7 @@ function TimestampTool() {
                 ['ISO 8601', tsResult.iso],
                 ['UTC', tsResult.utc],
               ].map(([label, value]) => (
-                <div key={label} className="flex items-center justify-between gap-2 rounded-lg bg-zinc-50 px-2.5 py-2 dark:bg-zinc-800/60">
+                <div key={label} className="flex items-center justify-between gap-2 rounded-xl bg-indigo-50/60 px-2.5 py-2 dark:bg-white/10/60">
                   <div className="min-w-0">
                     <dt className="text-[11px] text-zinc-400">{label}</dt>
                     <dd className="font-mono break-all">{value}</dd>
@@ -387,7 +387,7 @@ function TimestampTool() {
           )}
         </div>
 
-        <div className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+        <div className="rounded-2xl border border-indigo-100 p-4 dark:border-indigo-400/15">
           <FieldLabel>日期 → 时间戳</FieldLabel>
           <input type="datetime-local" value={dateInput} onChange={(e) => setDateInput(e.target.value)} className={cn(inputCls, 'w-full')} />
           {dateResult && (
@@ -397,7 +397,7 @@ function TimestampTool() {
                 ['Unix 毫秒', dateResult.ms],
                 ['ISO 8601', dateResult.iso],
               ].map(([label, value]) => (
-                <div key={label} className="flex items-center justify-between gap-2 rounded-lg bg-zinc-50 px-2.5 py-2 dark:bg-zinc-800/60">
+                <div key={label} className="flex items-center justify-between gap-2 rounded-xl bg-indigo-50/60 px-2.5 py-2 dark:bg-white/10/60">
                   <div className="min-w-0">
                     <dt className="text-[11px] text-zinc-400">{label}</dt>
                     <dd className="font-mono break-all">{value}</dd>
@@ -476,7 +476,7 @@ function JwtTool() {
         />
       </div>
       {result && 'error' in result && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-500/10 dark:text-red-400">{result.error}</p>
+        <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-500/10 dark:text-red-400">{result.error}</p>
       )}
       {result && !('error' in result) && (
         <>
@@ -486,10 +486,10 @@ function JwtTool() {
                 <span
                   key={c.label}
                   className={cn(
-                    'rounded-lg px-2.5 py-1.5 text-xs',
+                    'rounded-xl px-2.5 py-1.5 text-xs',
                     c.expired
                       ? 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400'
-                      : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
+                      : 'bg-indigo-50 text-zinc-600 dark:bg-white/10 dark:text-zinc-300',
                   )}
                 >
                   <span className="font-mono font-medium">{c.label}</span>：{c.value}
@@ -501,13 +501,13 @@ function JwtTool() {
           <div className="grid gap-4 lg:grid-cols-2">
             <div>
               <FieldLabel>Header</FieldLabel>
-              <pre className="overflow-x-auto rounded-lg border border-zinc-200 bg-zinc-50 p-3 font-mono text-xs leading-relaxed dark:border-zinc-800 dark:bg-zinc-900/60">
+              <pre className="overflow-x-auto rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 font-mono text-xs leading-relaxed dark:border-indigo-400/15 dark:bg-[#151b31]/60">
                 {result.header}
               </pre>
             </div>
             <div>
               <FieldLabel>Payload</FieldLabel>
-              <pre className="overflow-x-auto rounded-lg border border-zinc-200 bg-zinc-50 p-3 font-mono text-xs leading-relaxed dark:border-zinc-800 dark:bg-zinc-900/60">
+              <pre className="overflow-x-auto rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 font-mono text-xs leading-relaxed dark:border-indigo-400/15 dark:bg-[#151b31]/60">
                 {result.payload}
               </pre>
             </div>
@@ -610,7 +610,7 @@ function RegexTool() {
           </span>
         </div>
       </div>
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 font-mono text-xs text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>}
+      {error && <p className="rounded-xl bg-red-50 px-3 py-2 font-mono text-xs text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>}
       <div>
         <FieldLabel extra={<span className="text-[11px] text-zinc-400">{matches.length} 处匹配</span>}>测试文本</FieldLabel>
         <textarea
@@ -625,7 +625,7 @@ function RegexTool() {
       {text && (
         <div>
           <FieldLabel>匹配高亮</FieldLabel>
-          <pre className="max-h-48 overflow-auto rounded-lg border border-zinc-200 bg-zinc-50 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all dark:border-zinc-800 dark:bg-zinc-900/60">
+          <pre className="max-h-48 overflow-auto rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all dark:border-indigo-400/15 dark:bg-[#151b31]/60">
             {highlighted.map((seg, i) =>
               seg.hit ? (
                 <mark key={i} className="rounded bg-amber-200 px-0.5 text-zinc-900 dark:bg-amber-500/40 dark:text-zinc-100">
@@ -643,7 +643,7 @@ function RegexTool() {
           <FieldLabel>匹配详情</FieldLabel>
           <ul className="max-h-56 space-y-1 overflow-y-auto">
             {matches.map((m, i) => (
-              <li key={i} className="flex flex-wrap items-center gap-2 rounded-lg bg-zinc-50 px-3 py-1.5 font-mono text-xs dark:bg-zinc-800/60">
+              <li key={i} className="flex flex-wrap items-center gap-2 rounded-xl bg-indigo-50/60 px-3 py-1.5 font-mono text-xs dark:bg-white/10/60">
                 <span className="text-zinc-400">#{i + 1} @{m.index}</span>
                 <span className="break-all text-zinc-800 dark:text-zinc-100">{m.match || '(空匹配)'}</span>
                 {m.groups.map((g, gi) => (
@@ -718,10 +718,10 @@ function HashTool() {
           className={textareaCls}
         />
       </div>
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>}
+      {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>}
       <div className="space-y-2">
         {hashes.map((h) => (
-          <div key={h.alg} className="rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
+          <div key={h.alg} className="rounded-2xl border border-indigo-100 p-3 dark:border-indigo-400/15">
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">{h.alg}</span>
               <CopyButton text={h.value} />
@@ -786,7 +786,7 @@ function GeneratorTool() {
   const strength = bits >= 128 ? '很强' : bits >= 80 ? '强' : bits >= 50 ? '中等' : '较弱';
   const strengthTone =
     bits >= 128
-      ? 'text-emerald-600 dark:text-emerald-400'
+      ? 'text-sky-600 dark:text-sky-400'
       : bits >= 80
         ? 'text-indigo-600 dark:text-indigo-400'
         : bits >= 50
@@ -795,10 +795,10 @@ function GeneratorTool() {
 
   return (
     <ToolShell>
-      <div className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+      <div className="rounded-2xl border border-indigo-100 p-4 dark:border-indigo-400/15">
         <FieldLabel>UUID v4</FieldLabel>
         <div className="flex flex-wrap items-center gap-2">
-          <code className="w-full min-w-0 flex-1 rounded-lg bg-zinc-50 px-3 py-2 font-mono text-sm break-all sm:w-auto dark:bg-zinc-800/60">{uuid}</code>
+          <code className="w-full min-w-0 flex-1 rounded-xl bg-indigo-50/60 px-3 py-2 font-mono text-sm break-all sm:w-auto dark:bg-white/10/60">{uuid}</code>
           <button type="button" className={cn(btnCls, 'shrink-0')} onClick={() => setUuid(crypto.randomUUID())}>
             <RefreshCw size={13} /> 重新生成
           </button>
@@ -806,10 +806,10 @@ function GeneratorTool() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+      <div className="rounded-2xl border border-indigo-100 p-4 dark:border-indigo-400/15">
         <FieldLabel>随机密码</FieldLabel>
         <div className="flex flex-wrap items-center gap-2">
-          <code className="w-full min-w-0 flex-1 rounded-lg bg-zinc-50 px-3 py-2 font-mono text-sm break-all sm:w-auto dark:bg-zinc-800/60">
+          <code className="w-full min-w-0 flex-1 rounded-xl bg-indigo-50/60 px-3 py-2 font-mono text-sm break-all sm:w-auto dark:bg-white/10/60">
             {password || '请至少选择一种字符类型'}
           </code>
           <CopyButton text={password} label="" />
@@ -900,7 +900,7 @@ function CaseTool() {
           {rows.map((row) => (
             <div
               key={row.label}
-              className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 px-3.5 py-2.5 dark:border-zinc-800"
+              className="flex items-center justify-between gap-3 rounded-2xl border border-indigo-100 px-3.5 py-2.5 dark:border-indigo-400/15"
             >
               <div className="min-w-0">
                 <div className="text-[11px] text-zinc-400">{row.label}</div>
@@ -956,10 +956,10 @@ export default function ToolboxPage() {
                   key={t.id}
                   onClick={() => select(t.id)}
                   className={cn(
-                    'flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors md:w-full',
+                    'flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium transition-colors md:w-full',
                     active.id === t.id
                       ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300'
-                      : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100',
+                      : 'text-zinc-600 hover:bg-indigo-50 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5/60 dark:hover:text-zinc-100',
                   )}
                 >
                   <t.icon size={15} className="shrink-0" />
@@ -969,8 +969,8 @@ export default function ToolboxPage() {
             </nav>
           </aside>
 
-          <section className="min-w-0 flex-1 rounded-xl border border-zinc-200 bg-white p-4 md:p-5 dark:border-zinc-800 dark:bg-zinc-900/40">
-            <div className="mb-4 border-b border-zinc-200 pb-4 dark:border-zinc-800">
+          <section className="min-w-0 flex-1 rounded-2xl border border-indigo-100 bg-white p-4 md:p-5 dark:border-indigo-400/15 dark:bg-[#151b31]/40">
+            <div className="mb-4 border-b border-indigo-100 pb-4 dark:border-indigo-400/15">
               <h2 className="flex items-center gap-2 text-base font-semibold">
                 <active.icon size={17} className="text-indigo-500" />
                 {active.name}

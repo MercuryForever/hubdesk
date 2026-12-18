@@ -166,31 +166,31 @@ export default function CalendarPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex items-center rounded-xl border border-indigo-100 bg-white dark:border-indigo-400/15 dark:bg-[#151b31]">
               <button
                 onClick={() => moveMonth(-1)}
                 title="上个月"
-                className="rounded-l-lg p-2 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                className="rounded-l-lg p-2 text-zinc-500 transition-colors hover:bg-indigo-50 hover:text-zinc-800 dark:hover:bg-white/5 dark:hover:text-zinc-100"
               >
                 <ChevronLeft size={16} />
               </button>
               <button
                 onClick={goToday}
-                className="border-x border-zinc-200 px-3 py-1.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                className="border-x border-indigo-100 px-3 py-1.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-indigo-50 dark:border-indigo-400/15 dark:text-zinc-200 dark:hover:bg-white/5"
               >
                 今天
               </button>
               <button
                 onClick={() => moveMonth(1)}
                 title="下个月"
-                className="rounded-r-lg p-2 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                className="rounded-r-lg p-2 text-zinc-500 transition-colors hover:bg-indigo-50 hover:text-zinc-800 dark:hover:bg-white/5 dark:hover:text-zinc-100"
               >
                 <ChevronRight size={16} />
               </button>
             </div>
             <button
               onClick={() => openAdd(selectedDate)}
-              className="flex h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
+              className="flex h-9 items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 px-3 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
             >
               <Plus size={15} /> 添加日程
             </button>
@@ -198,8 +198,8 @@ export default function CalendarPage() {
         </header>
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900/50">
-            <div className="grid grid-cols-7 border-b border-zinc-200 bg-zinc-50/70 text-center text-xs font-medium text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/70">
+          <section className="overflow-hidden rounded-2xl border border-indigo-100 bg-white dark:border-indigo-400/15 dark:bg-[#151b31]/50">
+            <div className="grid grid-cols-7 border-b border-indigo-100 bg-indigo-50/70 text-center text-xs font-medium text-zinc-500 dark:border-indigo-400/15 dark:bg-[#151b31]/70">
               {WEEKDAYS.map((w) => (
                 <div key={w} className="py-2">
                   {w}
@@ -228,12 +228,12 @@ export default function CalendarPage() {
                     onClick={() => setSelectedDate(ds)}
                     onDoubleClick={() => openAdd(ds)}
                     className={cn(
-                      'group relative min-h-[68px] cursor-pointer border-b border-zinc-100 p-1 transition-colors sm:min-h-[104px] sm:p-1.5 dark:border-zinc-800/70',
+                      'group relative min-h-[68px] cursor-pointer border-b border-zinc-100 p-1 transition-colors sm:min-h-[104px] sm:p-1.5 dark:border-indigo-400/15/70',
                       !lastCol && 'border-r',
-                      !inMonth && 'bg-zinc-50/60 dark:bg-zinc-950/40',
+                      !inMonth && 'bg-indigo-50/60 dark:bg-[#0b0e1a]/40',
                       isSelected
                         ? 'bg-indigo-50/70 dark:bg-indigo-500/10'
-                        : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/40',
+                        : 'hover:bg-indigo-50/60 dark:hover:bg-white/5/40',
                     )}
                   >
                     <div className="flex items-center justify-between">
@@ -337,7 +337,7 @@ export default function CalendarPage() {
             </div>
           </section>
 
-          <aside className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/50">
+          <aside className="rounded-2xl border border-indigo-100 bg-white p-4 dark:border-indigo-400/15 dark:bg-[#151b31]/50">
             <div className="mb-3 flex items-start justify-between gap-2">
               <div>
                 <div className="text-sm font-semibold">{formatDateLabel(selectedDate)}</div>
@@ -348,14 +348,14 @@ export default function CalendarPage() {
               <button
                 onClick={() => openAdd(selectedDate)}
                 title="添加日程"
-                className="rounded-lg bg-indigo-600 p-1.5 text-white transition-colors hover:bg-indigo-500"
+                className="rounded-xl bg-indigo-600 p-1.5 text-white transition-colors hover:bg-indigo-500"
               >
                 <Plus size={15} />
               </button>
             </div>
 
             {selectedEvents.length === 0 ? (
-              <div className="flex flex-col items-center gap-1.5 rounded-lg border border-dashed border-zinc-200 py-6 text-xs text-zinc-400 dark:border-zinc-800">
+              <div className="flex flex-col items-center gap-1.5 rounded-xl border border-dashed border-indigo-100 py-6 text-xs text-zinc-400 dark:border-indigo-400/15">
                 <CalendarDays size={20} strokeWidth={1.5} />
                 当日暂无日程
               </div>
@@ -366,7 +366,7 @@ export default function CalendarPage() {
                   return (
                     <li
                       key={e.id}
-                      className="group relative rounded-lg border border-zinc-200 p-3 transition-colors hover:border-zinc-300 dark:border-zinc-800 dark:hover:border-zinc-700"
+                      className="group relative rounded-xl border border-indigo-100 p-3 transition-colors hover:border-zinc-300 dark:border-indigo-400/15 dark:hover:border-zinc-700"
                     >
                       <div className="flex items-start gap-2 pr-12">
                         <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', meta.dot)} />
@@ -387,7 +387,7 @@ export default function CalendarPage() {
                         <button
                           onClick={() => openEdit(e)}
                           title="编辑"
-                          className="rounded-md p-1 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                          className="rounded-md p-1 text-zinc-400 transition-colors hover:bg-indigo-50 hover:text-zinc-700 dark:hover:bg-white/5 dark:hover:text-zinc-200"
                         >
                           <Pencil size={12} />
                         </button>
@@ -406,7 +406,7 @@ export default function CalendarPage() {
             )}
 
             {selectedTodos.length > 0 && (
-              <div className="mt-5 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+              <div className="mt-5 border-t border-indigo-100 pt-4 dark:border-indigo-400/15">
                 <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-zinc-500">
                   <ListTodo size={13} /> 当日待办
                 </h3>
@@ -415,7 +415,7 @@ export default function CalendarPage() {
                     <li key={t.id}>
                       <button
                         onClick={() => navigate(`/todos?id=${t.id}`)}
-                        className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                        className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-xs transition-colors hover:bg-indigo-50 dark:hover:bg-white/5"
                       >
                         <span
                           className={cn(
@@ -456,7 +456,7 @@ export default function CalendarPage() {
 }
 
 const inputCls =
-  'h-9 w-full rounded-lg border border-zinc-200 bg-transparent px-3 text-sm outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 dark:border-zinc-700 dark:focus:border-indigo-500';
+  'h-9 w-full rounded-xl border border-indigo-100 bg-transparent px-3 text-sm outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 dark:border-indigo-400/25 dark:focus:border-indigo-500';
 
 function EventDialog({
   open,
@@ -603,13 +603,13 @@ function EventDialog({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg px-3.5 py-2 text-sm font-medium text-zinc-500 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            className="rounded-xl px-3.5 py-2 text-sm font-medium text-zinc-500 transition-colors hover:bg-indigo-50 dark:hover:bg-white/5"
           >
             取消
           </button>
           <button
             type="submit"
-            className="rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
+            className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
           >
             保存
           </button>

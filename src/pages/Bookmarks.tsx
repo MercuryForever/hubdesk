@@ -8,7 +8,7 @@ import type { Bookmark } from '../lib/types';
 import { cn } from '../lib/utils';
 
 const inputCls =
-  'h-9 w-full rounded-lg border border-zinc-200 bg-transparent px-3 text-sm outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 dark:border-zinc-700 dark:focus:border-indigo-500';
+  'h-9 w-full rounded-xl border border-indigo-100 bg-transparent px-3 text-sm outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 dark:border-indigo-400/25 dark:focus:border-indigo-500';
 
 function normalizeUrl(input: string): string {
   const v = input.trim();
@@ -70,7 +70,7 @@ export default function BookmarksPage() {
             <p className="mt-1 text-sm text-zinc-500">{bookmarks.length} 个书签</p>
           </div>
           <div className="flex w-full items-center gap-2 sm:w-auto">
-            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 sm:flex-none dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-indigo-100 bg-white px-2.5 sm:flex-none dark:border-indigo-400/15 dark:bg-[#151b31]">
               <Search size={14} className="shrink-0 text-zinc-400" />
               <input
                 value={search}
@@ -84,7 +84,7 @@ export default function BookmarksPage() {
                 setEditing(null);
                 setDialogOpen(true);
               }}
-              className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
+              className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 px-3 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
             >
               <Plus size={15} /> 添加书签
             </button>
@@ -92,7 +92,7 @@ export default function BookmarksPage() {
         </header>
 
         {visibleGroups.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-200 py-16 text-sm text-zinc-500 dark:border-zinc-800">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-indigo-100 py-16 text-sm text-zinc-500 dark:border-indigo-400/15">
             <Globe size={28} strokeWidth={1.5} className="text-zinc-400" />
             {bookmarks.length === 0 ? '还没有书签，点击右上角「添加书签」' : '没有匹配的书签'}
           </div>
@@ -102,7 +102,7 @@ export default function BookmarksPage() {
               <section key={cat}>
                 <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-zinc-700 dark:text-zinc-200">
                   {cat}
-                  <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-normal text-zinc-500 dark:bg-zinc-800">
+                  <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-normal text-zinc-500 dark:bg-white/10">
                     {list.length}
                   </span>
                 </h2>
@@ -148,10 +148,10 @@ function BookmarkCard({
   const host = hostnameOf(bookmark.url);
 
   return (
-    <div className="group relative rounded-xl border border-zinc-200 bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-indigo-500/50">
+    <div className="group relative rounded-2xl border border-indigo-100 bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md dark:border-indigo-400/15 dark:bg-[#151b31] dark:hover:border-indigo-500/50">
       <a href={bookmark.url} target="_blank" rel="noreferrer" className="flex items-start gap-3">
         {iconFailed ? (
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-500 text-sm font-semibold text-white">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 text-sm font-semibold text-white">
             {(bookmark.title || host || '?').charAt(0).toUpperCase()}
           </div>
         ) : (
@@ -160,7 +160,7 @@ function BookmarkCard({
             alt=""
             loading="lazy"
             onError={() => setIconFailed(true)}
-            className="h-9 w-9 shrink-0 rounded-lg border border-zinc-200 bg-zinc-50 object-contain p-1 dark:border-zinc-700 dark:bg-zinc-800"
+            className="h-9 w-9 shrink-0 rounded-xl border border-indigo-100 bg-indigo-50/60 object-contain p-1 dark:border-indigo-400/25 dark:bg-white/10"
           />
         )}
         <div className="min-w-0 flex-1 pr-12">
@@ -177,7 +177,7 @@ function BookmarkCard({
         <button
           onClick={onEdit}
           title="编辑"
-          className="rounded-md p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+          className="rounded-md p-1.5 text-zinc-400 transition-colors hover:bg-indigo-50 hover:text-zinc-700 dark:hover:bg-white/5 dark:hover:text-zinc-200"
         >
           <Pencil size={13} />
         </button>
@@ -288,13 +288,13 @@ function BookmarkDialog({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg px-3.5 py-2 text-sm font-medium text-zinc-500 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            className="rounded-xl px-3.5 py-2 text-sm font-medium text-zinc-500 transition-colors hover:bg-indigo-50 dark:hover:bg-white/5"
           >
             取消
           </button>
           <button
             type="submit"
-            className="rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
+            className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
           >
             保存
           </button>

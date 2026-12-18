@@ -14,7 +14,7 @@ export function MarkdownModeSwitch({
   onChange: (mode: MarkdownMode) => void;
 }) {
   return (
-    <div className="flex items-center gap-0.5 rounded-lg bg-zinc-100 p-0.5 dark:bg-zinc-800">
+    <div className="flex items-center gap-0.5 rounded-xl bg-indigo-50 p-0.5 dark:bg-white/10">
       {(['edit', 'split', 'preview'] as const).map((m) => (
         <button
           key={m}
@@ -46,7 +46,7 @@ export function VimToggle() {
         'rounded-md border px-2 py-1 font-mono text-[11px] transition-colors',
         vimMode
           ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-500/50 dark:bg-indigo-500/15 dark:text-indigo-300'
-          : 'border-zinc-200 text-zinc-500 hover:text-zinc-700 dark:border-zinc-700 dark:hover:text-zinc-200',
+          : 'border-indigo-100 text-zinc-500 hover:text-zinc-700 dark:border-indigo-400/25 dark:hover:text-zinc-200',
       )}
     >
       VIM
@@ -72,7 +72,7 @@ export default function MarkdownView({ value, onChange, mode }: MarkdownViewProp
   if (mode === 'split') {
     return (
       <div className="flex h-full flex-col md:grid md:grid-cols-2">
-        <div className="min-h-0 flex-1 border-b border-zinc-200 dark:border-zinc-800 md:border-r md:border-b-0">
+        <div className="min-h-0 flex-1 border-b border-indigo-100 dark:border-indigo-400/15 md:border-r md:border-b-0">
           <MarkdownEditor value={value} onChange={onChange} dark={dark} vimMode={vimMode} />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">

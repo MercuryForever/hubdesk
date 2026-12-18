@@ -22,11 +22,11 @@ const RECIPIENTS = [
 ];
 
 const inputCls =
-  'w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-zinc-500 dark:border-zinc-700';
+  'w-full rounded-xl border border-zinc-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-zinc-500 dark:border-indigo-400/25';
 const btnCls =
-  'inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-2 text-sm font-medium text-white transition-opacity hover:opacity-85 disabled:opacity-40 dark:bg-zinc-100 dark:text-zinc-900';
+  'inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-2 text-sm font-medium text-white transition-opacity hover:opacity-85 disabled:opacity-40 dark:bg-indigo-50 dark:text-zinc-900';
 const ghostBtnCls =
-  'inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 px-3 py-2 text-sm font-medium transition-colors hover:bg-zinc-100 disabled:opacity-40 dark:border-zinc-700 dark:hover:bg-zinc-800';
+  'inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 px-3 py-2 text-sm font-medium transition-colors hover:bg-indigo-50 disabled:opacity-40 dark:border-indigo-400/25 dark:hover:bg-white/5';
 
 export default function EphemeralPage() {
   const [items, setItems] = useState<EphemeralItem[]>([]);
@@ -154,12 +154,12 @@ export default function EphemeralPage() {
       </p>
 
       {error && (
-        <div className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
+        <div className="mb-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
           {error}
         </div>
       )}
 
-      <section className="mb-6 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+      <section className="mb-6 rounded-2xl border border-indigo-100 p-4 dark:border-indigo-400/15">
         <h2 className="mb-3 flex items-center gap-2 font-semibold">
           <Send size={16} /> 发送
         </h2>
@@ -203,7 +203,7 @@ export default function EphemeralPage() {
         </div>
       </section>
 
-      <section className="mb-6 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+      <section className="mb-6 rounded-2xl border border-indigo-100 p-4 dark:border-indigo-400/15">
         <h2 className="mb-3 font-semibold">待读（{items.length}）</h2>
         {items.length === 0 ? (
           <p className="text-sm text-zinc-500">没有待读的临时信息。</p>
@@ -212,7 +212,7 @@ export default function EphemeralPage() {
             {items.map((item) => (
               <li
                 key={item.id}
-                className="flex items-center justify-between gap-3 rounded-lg bg-zinc-50 px-3 py-2 dark:bg-zinc-900"
+                className="flex items-center justify-between gap-3 rounded-xl bg-indigo-50/60 px-3 py-2 dark:bg-[#151b31]"
               >
                 <div className="min-w-0 text-sm">
                   <span className="mr-2 inline-flex items-center gap-1 font-medium">
@@ -278,7 +278,7 @@ export default function EphemeralPage() {
         )}
       </section>
 
-      <section className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+      <section className="rounded-2xl border border-indigo-100 p-4 dark:border-indigo-400/15">
         <h2 className="mb-3 flex items-center gap-2 font-semibold">
           <KeyRound size={16} /> 加密密钥
         </h2>

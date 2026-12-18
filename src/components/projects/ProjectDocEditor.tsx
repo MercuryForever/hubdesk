@@ -121,7 +121,7 @@ export default function ProjectDocEditor({ projectId, kind, doc, onDeleted }: Pr
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex flex-wrap items-center gap-2 border-b border-zinc-200 px-3 py-2.5 sm:px-4 md:px-6 dark:border-zinc-800">
+      <div className="flex flex-wrap items-center gap-2 border-b border-indigo-100 px-3 py-2.5 sm:px-4 md:px-6 dark:border-indigo-400/15">
         {isNote ? (
           <input
             value={title}
@@ -153,7 +153,7 @@ export default function ProjectDocEditor({ projectId, kind, doc, onDeleted }: Pr
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(false)}
-                  className="rounded-md px-2 py-1 text-xs font-medium text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                  className="rounded-md px-2 py-1 text-xs font-medium text-zinc-500 hover:bg-indigo-50 dark:hover:bg-white/5"
                 >
                   取消
                 </button>
@@ -172,7 +172,7 @@ export default function ProjectDocEditor({ projectId, kind, doc, onDeleted }: Pr
         </div>
       </div>
 
-      <div className="flex items-center gap-2 border-b border-zinc-200 px-3 py-2 text-xs text-zinc-500 sm:px-4 md:px-6 dark:border-zinc-800">
+      <div className="flex items-center gap-2 border-b border-indigo-100 px-3 py-2 text-xs text-zinc-500 sm:px-4 md:px-6 dark:border-indigo-400/15">
         <Hash size={13} className="shrink-0 text-zinc-400" />
         <input
           value={tagsInput}

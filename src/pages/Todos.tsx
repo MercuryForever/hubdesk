@@ -20,8 +20,8 @@ const chipCls = (active: boolean) =>
   cn(
     'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
     active
-      ? 'bg-indigo-600 text-white'
-      : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700',
+      ? 'bg-gradient-to-r from-indigo-600 to-violet-500 text-white shadow-sm shadow-indigo-500/25'
+      : 'bg-indigo-50 text-zinc-600 hover:bg-indigo-100 dark:bg-white/5 dark:text-zinc-400 dark:hover:bg-white/10',
   );
 
 export default function TodosPage() {
@@ -116,7 +116,7 @@ export default function TodosPage() {
           }}
           className="mb-4"
         >
-          <div className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3 shadow-sm transition focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500/20 dark:border-zinc-800 dark:bg-zinc-900 dark:focus-within:border-indigo-500">
+          <div className="flex items-center gap-2 rounded-2xl border border-indigo-100 bg-white px-3 shadow-sm shadow-indigo-500/5 transition focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500/20 dark:border-indigo-400/15 dark:bg-[#151b31] dark:focus-within:border-indigo-400">
             <Plus size={16} className="shrink-0 text-zinc-400" />
             <input
               ref={inputRef}
@@ -144,13 +144,13 @@ export default function TodosPage() {
                 <span className={priorityMeta[parsed.priority].text}>!{parsed.priority}</span>
               )}
               {parsed.project && <span className="text-indigo-600 dark:text-indigo-400">@{parsed.project}</span>}
-              {parsed.dueDate && <span className="text-emerald-600 dark:text-emerald-400">{formatDue(parsed.dueDate)}</span>}
+              {parsed.dueDate && <span className="text-sky-600 dark:text-sky-400">{formatDue(parsed.dueDate)}</span>}
             </div>
           )}
         </form>
 
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-900">
+          <div className="flex items-center gap-1 rounded-xl bg-indigo-50/80 p-1 dark:bg-[#11162a]">
             {(
               [
                 ['inbox', '收件箱'],
@@ -162,9 +162,9 @@ export default function TodosPage() {
                 key={key}
                 onClick={() => setTab(key)}
                 className={cn(
-                  'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                  'rounded-xl px-3 py-1.5 text-sm font-medium transition-colors',
                   tab === key
-                    ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-100'
+                    ? 'bg-white text-indigo-700 shadow-sm shadow-indigo-500/10 dark:bg-indigo-500/20 dark:text-indigo-200'
                     : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200',
                 )}
               >
@@ -189,7 +189,7 @@ export default function TodosPage() {
 
         <div className="flex-1">
           {visible.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-200 py-16 text-sm text-zinc-500 dark:border-zinc-800">
+            <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-indigo-200 py-16 text-sm text-zinc-500 dark:border-indigo-400/20">
               <ListTodo size={26} strokeWidth={1.5} className="text-zinc-400" />
               <p>
                 {tab === 'done'
@@ -243,7 +243,7 @@ function TodoRow({
     <li
       id={`todo-${todo.id}`}
       className={cn(
-        'group flex items-center gap-3 rounded-xl border border-zinc-200/80 bg-white px-3.5 py-2.5 transition-colors hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900/60 dark:hover:border-zinc-700',
+        'group flex items-center gap-3 rounded-2xl border border-indigo-100/80 bg-white px-3.5 py-2.5 shadow-sm shadow-indigo-500/5 transition-colors hover:border-indigo-200 dark:border-indigo-400/15 dark:bg-[#151b31] dark:shadow-none dark:hover:border-indigo-400/30',
         highlighted && 'border-indigo-400 ring-2 ring-indigo-500/20 dark:border-indigo-500',
       )}
     >
@@ -253,7 +253,7 @@ function TodoRow({
         className={cn(
           'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors',
           todo.done
-            ? 'border-indigo-600 bg-indigo-600 text-white dark:border-indigo-500 dark:bg-indigo-500'
+            ? 'border-transparent bg-gradient-to-br from-indigo-600 to-violet-500 text-white shadow-sm shadow-indigo-500/30'
             : 'border-zinc-300 hover:border-indigo-500 dark:border-zinc-600',
         )}
       >
@@ -265,7 +265,7 @@ function TodoRow({
           {todo.title}
         </span>
         {todo.project && (
-          <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300">
+          <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
             @{todo.project}
           </span>
         )}
@@ -288,7 +288,7 @@ function TodoRow({
         <button
           onClick={onEdit}
           title="编辑"
-          className="rounded-md p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+          className="rounded-md p-1.5 text-zinc-400 transition-colors hover:bg-indigo-50 hover:text-zinc-700 dark:hover:bg-white/5 dark:hover:text-zinc-200"
         >
           <Pencil size={14} />
         </button>
@@ -324,7 +324,7 @@ function TodoEditRow({ todo, onCancel }: { todo: Todo; onCancel: () => void }) {
   };
 
   return (
-    <li className="rounded-xl border border-indigo-300 bg-white p-3.5 dark:border-indigo-500/60 dark:bg-zinc-900">
+    <li className="rounded-2xl border border-indigo-300 bg-white p-3.5 shadow-sm shadow-indigo-500/10 dark:border-indigo-400/50 dark:bg-[#151b31]">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -340,7 +340,7 @@ function TodoEditRow({ todo, onCancel }: { todo: Todo; onCancel: () => void }) {
             if (e.key === 'Escape') onCancel();
           }}
           placeholder="待办内容"
-          className="w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-400 dark:border-zinc-700"
+          className="w-full rounded-xl border border-indigo-100 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-400 dark:border-indigo-400/25"
         />
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-[11px] text-zinc-500">
@@ -348,7 +348,7 @@ function TodoEditRow({ todo, onCancel }: { todo: Todo; onCancel: () => void }) {
             <select
               value={priority}
               onChange={(e) => setPriority(e.target.value as Priority)}
-              className="h-8 rounded-lg border border-zinc-200 bg-white px-2 text-xs text-zinc-700 outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+              className="h-8 rounded-xl border border-indigo-100 bg-white px-2 text-xs text-zinc-700 outline-none dark:border-indigo-400/25 dark:bg-white/10 dark:text-zinc-200"
             >
               <option value="none">无</option>
               <option value="low">低</option>
@@ -362,7 +362,7 @@ function TodoEditRow({ todo, onCancel }: { todo: Todo; onCancel: () => void }) {
               value={project}
               onChange={(e) => setProject(e.target.value)}
               placeholder="可选"
-              className="h-8 w-28 rounded-lg border border-zinc-200 bg-transparent px-2 text-xs outline-none focus:border-indigo-400 dark:border-zinc-700"
+              className="h-8 w-28 rounded-xl border border-indigo-100 bg-transparent px-2 text-xs outline-none focus:border-indigo-400 dark:border-indigo-400/25"
             />
           </label>
           <label className="flex flex-col gap-1 text-[11px] text-zinc-500">
@@ -371,20 +371,20 @@ function TodoEditRow({ todo, onCancel }: { todo: Todo; onCancel: () => void }) {
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className="h-8 rounded-lg border border-zinc-200 bg-transparent px-2 text-xs outline-none focus:border-indigo-400 dark:border-zinc-700"
+              className="h-8 rounded-xl border border-indigo-100 bg-transparent px-2 text-xs outline-none focus:border-indigo-400 dark:border-indigo-400/25"
             />
           </label>
           <div className="ml-auto flex items-center gap-2">
             <button
               type="button"
               onClick={onCancel}
-              className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              className="rounded-xl px-3 py-1.5 text-xs font-medium text-zinc-500 transition-colors hover:bg-indigo-50 dark:hover:bg-white/5"
             >
               取消
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-500"
+              className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 px-3 py-1.5 text-xs font-medium text-white shadow-sm shadow-indigo-500/25 transition-opacity hover:opacity-90"
             >
               保存
             </button>

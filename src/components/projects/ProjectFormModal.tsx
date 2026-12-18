@@ -4,7 +4,7 @@ import { createProject, parseTags, slugifyProject, updateProject } from '../../l
 import type { Project } from '../../lib/types';
 
 const inputCls =
-  'h-9 w-full rounded-lg border border-zinc-200 bg-transparent px-3 text-sm outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 dark:border-zinc-700 dark:focus:border-indigo-500';
+  'h-9 w-full rounded-xl border border-indigo-100 bg-transparent px-3 text-sm outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 dark:border-indigo-400/25 dark:focus:border-indigo-500';
 
 interface Props {
   open: boolean;
@@ -101,7 +101,7 @@ export default function ProjectFormModal({ open, project, onClose, onSaved }: Pr
             onChange={(e) => setDescription(e.target.value)}
             placeholder="一句话说明项目目标和范围"
             rows={2}
-            className="w-full resize-y rounded-lg border border-zinc-200 bg-transparent px-3 py-2 text-sm outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 dark:border-zinc-700 dark:focus:border-indigo-500"
+            className="w-full resize-y rounded-xl border border-indigo-100 bg-transparent px-3 py-2 text-sm outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 dark:border-indigo-400/25 dark:focus:border-indigo-500"
           />
         </label>
         <div className="grid gap-3.5 sm:grid-cols-2">
@@ -127,21 +127,21 @@ export default function ProjectFormModal({ open, project, onClose, onSaved }: Pr
         </div>
 
         {error && (
-          <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>
+          <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>
         )}
 
         <div className="flex items-center justify-end gap-2 pt-1">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-500 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            className="rounded-xl px-3 py-2 text-sm font-medium text-zinc-500 transition-colors hover:bg-indigo-50 dark:hover:bg-white/5"
           >
             取消
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? '保存中…' : project ? '保存修改' : '创建项目'}
           </button>

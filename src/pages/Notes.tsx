@@ -49,23 +49,23 @@ export default function NotesPage() {
     <div className="flex h-full">
       <aside
         className={cn(
-          'flex w-full shrink-0 flex-col border-r border-zinc-200 bg-zinc-50/60 md:flex md:w-72 dark:border-zinc-800 dark:bg-zinc-900/30',
+          'flex w-full shrink-0 flex-col border-r border-indigo-100 bg-indigo-50/60 md:flex md:w-72 dark:border-indigo-400/15 dark:bg-[#151b31]/30',
           hasSelected && 'max-md:hidden',
         )}
       >
-        <div className="space-y-3 border-b border-zinc-200 p-3 dark:border-zinc-800">
+        <div className="space-y-3 border-b border-indigo-100 p-3 dark:border-indigo-400/15">
           <div className="flex items-center justify-between">
             <h1 className="px-1 text-sm font-semibold">
               笔记 <span className="ml-1 text-xs font-normal text-zinc-400">{notes?.length ?? 0}</span>
             </h1>
             <button
               onClick={() => void createNote()}
-              className="flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-500"
+              className="flex items-center gap-1 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-500"
             >
               <Plus size={14} /> 新建
             </button>
           </div>
-          <div className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 dark:border-zinc-700 dark:bg-zinc-900">
+          <div className="flex items-center gap-2 rounded-xl border border-indigo-100 bg-white px-2.5 dark:border-indigo-400/25 dark:bg-[#151b31]">
             <Search size={14} className="shrink-0 text-zinc-400" />
             <input
               value={search}
@@ -93,10 +93,10 @@ export default function NotesPage() {
                   <button
                     onClick={() => navigate(`/notes?id=${n.id}`)}
                     className={cn(
-                      'w-full rounded-lg px-2.5 py-2 text-left transition-colors',
+                      'w-full rounded-xl px-2.5 py-2 text-left transition-colors',
                       selected?.id === n.id
                         ? 'bg-indigo-50 dark:bg-indigo-500/15'
-                        : 'hover:bg-zinc-200/50 dark:hover:bg-zinc-800/60',
+                        : 'hover:bg-zinc-200/50 dark:hover:bg-white/5/60',
                     )}
                   >
                     <div
@@ -174,12 +174,12 @@ function NoteEditor({ note }: { note: Note }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex flex-wrap items-center gap-2 border-b border-zinc-200 px-3 py-3 sm:px-4 md:px-6 dark:border-zinc-800">
+      <div className="flex flex-wrap items-center gap-2 border-b border-indigo-100 px-3 py-3 sm:px-4 md:px-6 dark:border-indigo-400/15">
         <button
           onClick={() => navigate('/notes')}
           title="返回列表"
           aria-label="返回笔记列表"
-          className="-ml-0.5 rounded-md p-1.5 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800 md:hidden dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+          className="-ml-0.5 rounded-md p-1.5 text-zinc-500 transition-colors hover:bg-indigo-50 hover:text-zinc-800 md:hidden dark:hover:bg-white/5 dark:hover:text-zinc-100"
         >
           <ArrowLeft size={18} />
         </button>
@@ -205,7 +205,7 @@ function NoteEditor({ note }: { note: Note }) {
         </div>
       </div>
 
-      <div className="flex items-center gap-2 border-b border-zinc-200 px-3 py-2 text-xs text-zinc-500 sm:px-4 md:px-6 dark:border-zinc-800">
+      <div className="flex items-center gap-2 border-b border-indigo-100 px-3 py-2 text-xs text-zinc-500 sm:px-4 md:px-6 dark:border-indigo-400/15">
         <Hash size={13} className="shrink-0 text-zinc-400" />
         <input
           value={tagsInput}

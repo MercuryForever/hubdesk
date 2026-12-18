@@ -230,7 +230,7 @@ export default function QuickCapture() {
         }}
         className="space-y-3"
       >
-        <div className="grid grid-cols-4 gap-1 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800/70">
+        <div className="grid grid-cols-4 gap-1 rounded-xl bg-indigo-50 p-1 dark:bg-white/10/70">
           {TYPES.map((t) => (
             <button
               key={t.key}
@@ -238,7 +238,7 @@ export default function QuickCapture() {
               onClick={() => setType(t.key)}
               className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition-colors ${
                 type === t.key
-                  ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-900 dark:text-zinc-100'
+                  ? 'bg-white text-zinc-900 shadow-sm dark:bg-[#151b31] dark:text-zinc-100'
                   : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
               }`}
             >
@@ -274,11 +274,11 @@ export default function QuickCapture() {
           }}
           rows={type === 'note' ? 5 : 2}
           placeholder={activeType.placeholder}
-          className="w-full resize-none rounded-lg border border-zinc-200 bg-transparent px-3 py-2.5 text-sm leading-relaxed outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 dark:border-zinc-700 dark:focus:border-indigo-500"
+          className="w-full resize-none rounded-xl border border-indigo-100 bg-transparent px-3 py-2.5 text-sm leading-relaxed outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 dark:border-indigo-400/25 dark:focus:border-indigo-500"
         />
 
         {hasInput && (
-          <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-xs dark:border-zinc-800 dark:bg-zinc-900/60">
+          <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 px-3 py-2.5 text-xs dark:border-indigo-400/15 dark:bg-[#151b31]/60">
             <div className="mb-1.5 text-[11px] font-medium text-zinc-400">解析预览</div>
             {type === 'todo' && (
               <div className="space-y-1.5">
@@ -306,7 +306,7 @@ export default function QuickCapture() {
                           </span>
                         )}
                         {p.dueDate && (
-                          <span className="text-emerald-600 dark:text-emerald-400">
+                          <span className="text-sky-600 dark:text-sky-400">
                             {formatDue(p.dueDate)}
                           </span>
                         )}
@@ -359,7 +359,7 @@ export default function QuickCapture() {
             {type === 'event' && parsedEvent.title && (
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="text-sm font-medium text-zinc-800 dark:text-zinc-100">{parsedEvent.title}</span>
-                <span className="text-emerald-600 dark:text-emerald-400">{formatDateLabel(parsedEvent.date)}</span>
+                <span className="text-sky-600 dark:text-sky-400">{formatDateLabel(parsedEvent.date)}</span>
                 {parsedEvent.startTime && (
                   <span className="text-indigo-600 dark:text-indigo-400">
                     {parsedEvent.startTime}
@@ -373,7 +373,7 @@ export default function QuickCapture() {
 
         {error && <p className="text-xs text-red-500">{error}</p>}
         {feedback && (
-          <p className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400">
+          <p className="flex items-center gap-1.5 text-xs text-sky-600 dark:text-sky-400">
             <CheckCircle2 size={14} className="shrink-0" /> {feedback}
           </p>
         )}
@@ -386,7 +386,7 @@ export default function QuickCapture() {
           <button
             type="submit"
             disabled={!hasInput || saving}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus size={15} /> 记录
           </button>

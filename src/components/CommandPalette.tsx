@@ -31,7 +31,7 @@ import { useSyncStore } from '../store/sync';
 import { useUI } from '../store/ui';
 
 const itemCls =
-  'flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm text-zinc-700 outline-none sm:py-2 data-[selected=true]:bg-zinc-100 dark:text-zinc-200 dark:data-[selected=true]:bg-zinc-800';
+  'flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-zinc-700 outline-none sm:py-2 data-[selected=true]:bg-indigo-50 dark:text-zinc-200 dark:data-[selected=true]:bg-zinc-800';
 
 export default function CommandPalette() {
   const open = useUI((s) => s.paletteOpen);
@@ -167,14 +167,14 @@ export default function CommandPalette() {
         if (e.target === e.currentTarget) setOpen(false);
       }}
     >
-      <div className="w-full max-w-xl overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900">
+      <div className="w-full max-w-xl overflow-hidden rounded-2xl border border-indigo-100 bg-white shadow-2xl dark:border-indigo-400/25 dark:bg-[#151b31]">
         <Command shouldFilter={false} loop label="命令面板">
           <Command.Input
             autoFocus
             value={search}
             onValueChange={setSearch}
             placeholder="搜索或输入命令…"
-            className="w-full border-b border-zinc-200 bg-transparent px-4 py-3 text-sm outline-none placeholder:text-zinc-400 dark:border-zinc-800"
+            className="w-full border-b border-indigo-100 bg-transparent px-4 py-3 text-sm outline-none placeholder:text-zinc-400 dark:border-indigo-400/15"
           />
           <Command.List className="max-h-[55dvh] overflow-y-auto p-2 sm:max-h-[50vh]">
             <Command.Empty className="py-8 text-center text-sm text-zinc-500">没有匹配结果</Command.Empty>
@@ -315,7 +315,7 @@ export default function CommandPalette() {
             )}
           </Command.List>
         </Command>
-        <div className="hidden items-center gap-3 border-t border-zinc-200 px-4 py-2 text-[11px] text-zinc-400 sm:flex dark:border-zinc-800">
+        <div className="hidden items-center gap-3 border-t border-indigo-100 px-4 py-2 text-[11px] text-zinc-400 sm:flex dark:border-indigo-400/15">
           <span>↑↓ 选择</span>
           <span>Enter 确认</span>
           <span>Esc 关闭</span>
