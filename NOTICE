@@ -1,0 +1,23 @@
+Hubdesk
+Copyright 2026 Mercury (MercuryForever)
+
+Original project: https://github.com/MercuryForever/hubdesk
+Online instance:  https://mercuryforever.github.io/hubdesk/
+
+Hubdesk is licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Attribution notice (Apache License, Section 4(d)):
+Redistributions and derivative works of Hubdesk must retain this NOTICE
+file's attribution contents in the NOTICE file, documentation, or other
+materials provided with the distribution, so that the original author
+(Mercury) and the original repository remain traceable.
+
+Name and marks (Apache License, Section 6):
+The "Hubdesk" name and logo are not licensed under the Apache License.
+Forks and mirrors must not claim original authorship of Hubdesk, and
+should clearly identify themselves as forks/mirrors and link back to the
+original repository above.
