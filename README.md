@@ -2,7 +2,7 @@
 
 面向开发者的本地优先个人工作中枢：待办、笔记、日历、项目记忆与多设备同步，人与 AI 与机器互通，部署在 GitHub Pages，所有数据默认存放在浏览器本地，可通过自己的 GitHub 私有仓库在多设备间同步。
 
-线上地址：<https://your-username.github.io/hubdesk/>
+线上地址：<https://mercuryforever.github.io/hubdesk/>
 
 ## 功能
 

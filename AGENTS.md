@@ -1,6 +1,6 @@
 # AGENTS.md — Hubdesk 工作台约定
 
-本仓库是个人工作中枢 Hubdesk（线上地址 <https://your-username.github.io/hubdesk/>）。它自带一套「项目记忆」系统：每个项目的概览 / 计划 / 进度 / 进展 / 资料以 Markdown 存放在私有数据仓库 `<owner>/<data-repo>` 中，网页端与本仓库的 CLI 共用同一份数据。
+本仓库是个人工作中枢 Hubdesk（线上地址 <https://mercuryforever.github.io/hubdesk/>）。它自带一套「项目记忆」系统：每个项目的概览 / 计划 / 进度 / 进展 / 资料以 Markdown 存放在私有数据仓库 `<owner>/<data-repo>` 中，网页端与本仓库的 CLI 共用同一份数据。
 
 ## 在此仓库工作时，agent 请遵循
 
