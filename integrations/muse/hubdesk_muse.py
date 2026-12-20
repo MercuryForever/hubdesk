@@ -186,6 +186,31 @@ class GitHubStore:
             return "找不到数据仓库或分支：请检查仓库名、分支和令牌授权范围"
         return f"GitHub API 错误（{status}）：{message or '未知错误'}"
 
+    def conditional_etag(self, rel_path: str, etag: str | None):
+        """GET with If-None-Match. Returns (changed, new_etag); 304 = unchanged
+        and does not count against GitHub rate limit."""
+        from dynamic_credentials import add_surrogate_to_request
+
+        encoded = "/".join(urllib.parse.quote(part, safe="") for part in rel_path.split("/"))
+        branch = urllib.parse.quote(self.cfg["branch"], safe="")
+        url = self.repo_base + f"/contents/{encoded}?ref={branch}"
+        req = urllib.request.Request(url, method="GET")
+        req.add_header("Accept", "application/vnd.github+json")
+        req.add_header("X-GitHub-Api-Version", "2022-11-28")
+        if etag:
+            req.add_header("If-None-Match", etag)
+        add_surrogate_to_request(req, self.cfg["credential"], allowed_hosts=[API_HOST])
+        try:
+            with urllib.request.build_opener(_NoRedirect()).open(req, timeout=30) as resp:
+                resp.read()
+                return True, resp.headers.get("ETag")
+        except urllib.error.HTTPError as exc:
+            if exc.code == 304:
+                return False, etag
+            raise UserError(self._friendly(exc.code, "")) from exc
+        except urllib.error.URLError as exc:
+            raise UserError(f"无法连接 GitHub API：{exc.reason}") from exc
+
     def read_file(self, rel_path: str):
         encoded = "/".join(urllib.parse.quote(part, safe="") for part in rel_path.split("/"))
         branch = urllib.parse.quote(self.cfg["branch"], safe="")
@@ -898,6 +923,19 @@ def cmd_send(store, cfg, args):
 
 def cmd_inbox(store, cfg, args):
     agent_id = require_agent_id(cfg)
+    if getattr(args, "etag_check", False):
+        state_path = config_path().parent / "etag-state.json"
+        try:
+            state = json.loads(state_path.read_text(encoding="utf-8"))
+        except Exception:
+            state = {}
+        changed, etag = store.conditional_etag(MESSAGES_PATH, state.get(MESSAGES_PATH))
+        if etag:
+            state[MESSAGES_PATH] = etag
+            state_path.parent.mkdir(parents=True, exist_ok=True)
+            state_path.write_text(json.dumps(state), encoding="utf-8")
+        print("CHANGED" if changed else "UNCHANGED")
+        return 0 if changed else 3
     messages, _ = store.read_json(MESSAGES_PATH)
     mine = inbox_messages(messages["items"], agent_id,
                           unread_only=args.unread, include_done=args.all)
@@ -1304,6 +1342,8 @@ def main(argv=None) -> int:
     p = sub.add_parser("inbox")
     p.add_argument("--unread", action="store_true"); p.add_argument("--all", action="store_true")
     p.add_argument("--json", action="store_true")
+    p.add_argument("--etag-check", action="store_true",
+                   help="只做 ETag 条件请求：有变化打印 CHANGED(退出0)，304 打印 UNCHANGED(退出3)")
     p = sub.add_parser("ack"); p.add_argument("id")
     p = sub.add_parser("claim"); p.add_argument("id")
     p.add_argument("--lease-minutes", type=int, default=120)
