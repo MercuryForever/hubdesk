@@ -1,4 +1,5 @@
 import { db, deleteProject, deleteProjectDoc, uid } from './db';
+import { writeTracking } from './projectState';
 import type { Project, ProjectDoc, ProjectDocKind } from './types';
 
 export const DOC_KIND_META: Record<ProjectDocKind, { label: string; hint: string }> = {
@@ -52,6 +53,7 @@ export function parseTags(input: string): string[] {
 }
 
 export interface ProjectInput {
+  tracking?: Project['tracking'];
   name: string;
   slug: string;
   description: string;
@@ -79,6 +81,8 @@ export async function createProject(input: ProjectInput): Promise<Project> {
     updatedAt: now,
   };
 
+  if (input.tracking) writeTracking(project, input.tracking, now);
+
   const docs: ProjectDoc[] = SINGLETON_DOC_KINDS.map((kind) => ({
     id: projectDocId(id, kind),
     projectId: id,
@@ -100,20 +104,29 @@ export async function createProject(input: ProjectInput): Promise<Project> {
 
 export async function updateProject(
   id: string,
-  patch: Pick<Project, 'name' | 'slug' | 'description' | 'repoUrl' | 'tags'>,
-): Promise<void> {
+  patch: ProjectInput,
+  original?: Project,
+): Promise<Project> {
   const slug = patch.slug.trim().toLowerCase();
   const slugError = validateSlug(slug);
   if (slugError) throw new Error(slugError);
-  const existing = await db.projects.where('slug').equals(slug).first();
-  if (existing && existing.id !== id) throw new Error(`项目标识「${slug}」已存在`);
-  await db.projects.update(id, {
-    name: patch.name.trim() || slug,
-    slug,
-    description: patch.description.trim(),
-    repoUrl: patch.repoUrl.trim(),
-    tags: patch.tags,
-    updatedAt: Date.now(),
+  return db.transaction('rw', db.projects, async () => {
+    const project = await db.projects.get(id);
+    if (!project) throw new Error('项目已不存在');
+    const now = Date.now();
+    if (!original || slug !== original.slug) {
+      const existing = await db.projects.where('slug').equals(slug).first();
+      if (existing && existing.id !== id) throw new Error(`项目标识「${slug}」已存在`);
+      project.slug = slug;
+    }
+    if (patch.name !== original?.name) project.name = patch.name.trim() || slug;
+    if (patch.description !== original?.description) project.description = patch.description.trim();
+    if (patch.repoUrl !== original?.repoUrl) project.repoUrl = patch.repoUrl.trim();
+    if (JSON.stringify(patch.tags) !== JSON.stringify(original?.tags)) project.tags = patch.tags;
+    if (patch.tracking) writeTracking(project, patch.tracking, now, original);
+    project.updatedAt = Math.max(project.updatedAt, now);
+    await db.projects.put(project);
+    return project;
   });
 }
 

@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Modal from '../Modal';
 import { createProject, parseTags, slugifyProject, updateProject } from '../../lib/projects';
-import type { Project } from '../../lib/types';
+import { isMemory, phases, type Phase } from '../../lib/projectBoard';
+import type { Project, ProjectTracking } from '../../lib/types';
 
 const inputCls =
   'h-9 w-full rounded-xl border border-indigo-100 bg-transparent px-3 text-sm outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 dark:border-indigo-400/25 dark:focus:border-indigo-500';
@@ -14,6 +15,9 @@ interface Props {
 }
 
 export default function ProjectFormModal({ open, project, onClose, onSaved }: Props) {
+  const memory = !!project && isMemory(project.slug);
+  const original = useRef<Project | null>(null);
+  const [tracking, setTracking] = useState<ProjectTracking>({});
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [slugTouched, setSlugTouched] = useState(false);
@@ -24,7 +28,14 @@ export default function ProjectFormModal({ open, project, onClose, onSaved }: Pr
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      original.current = null;
+      return;
+    }
+    // Keep the draft and its baseline if live sync refreshes this project mid-edit.
+    if (project && original.current?.id === project.id) return;
+    original.current = project ?? null;
+    setTracking(project?.tracking ?? {});
     setName(project?.name ?? '');
     setSlug(project?.slug ?? '');
     setSlugTouched(Boolean(project));
@@ -40,7 +51,11 @@ export default function ProjectFormModal({ open, project, onClose, onSaved }: Pr
     setError('');
     setSaving(true);
     try {
+      if (memory !== isMemory(slug) || (memory && slug.trim() !== project?.slug)) {
+        throw new Error('记忆标识已保留，请使用其他项目标识');
+      }
       const input = {
+        ...(!memory && { tracking }),
         name: name.trim() || slug.trim(),
         slug: slug.trim().toLowerCase(),
         description,
@@ -48,8 +63,7 @@ export default function ProjectFormModal({ open, project, onClose, onSaved }: Pr
         tags: parseTags(tagsInput),
       };
       if (project) {
-        await updateProject(project.id, input);
-        onSaved({ ...project, ...input, updatedAt: Date.now() });
+        onSaved(await updateProject(project.id, input, original.current ?? project));
       } else {
         const created = await createProject(input);
         onSaved(created);
@@ -84,6 +98,7 @@ export default function ProjectFormModal({ open, project, onClose, onSaved }: Pr
             项目标识 <span className="font-normal text-zinc-400">（agent 命令使用，小写字母 / 数字 / 连字符）</span>
           </span>
           <input
+            readOnly={memory}
             value={slug}
             onChange={(e) => {
               setSlug(e.target.value);
@@ -126,6 +141,31 @@ export default function ProjectFormModal({ open, project, onClose, onSaved }: Pr
           </label>
         </div>
 
+        {!memory && (
+          <fieldset className="grid min-w-0 grid-cols-2 gap-3 border-t border-indigo-100 pt-3 dark:border-white/10">
+            <label className="text-xs">
+              项目状态
+              <select className={inputCls} value={tracking.phase ?? 'unset'}
+                onChange={(e) => {
+                  const phase = e.target.value as Phase;
+                  setTracking((current) => ({ ...current, phase }));
+                }}>
+                {Object.entries(phases).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+            {([['owner', '负责人'], ['goal', '当前目标'], ['nextStep', '下一步'], ['blocker', '阻塞原因']] as const)
+              .map(([key, label]) => (
+                <label key={key} className={key === 'owner' ? 'text-xs' : 'col-span-2 text-xs'}>
+                  {label}
+                  <input className={inputCls} value={tracking[key] ?? ''}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setTracking((current) => ({ ...current, [key]: value }));
+                    }} />
+                </label>
+              ))}
+          </fieldset>
+        )}
         {error && (
           <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-500/10 dark:text-red-400">{error}</p>
         )}

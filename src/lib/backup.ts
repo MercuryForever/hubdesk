@@ -1,11 +1,11 @@
 import { db } from './db';
+import { isProject } from './projectState';
 import type {
   Asset,
   Bookmark,
   CalendarEvent,
   EventColor,
   Note,
-  Project,
   ProjectDoc,
   ProjectDocKind,
   Todo,
@@ -130,20 +130,6 @@ function isAsset(v: unknown): v is Asset {
     isString(v.content) &&
     isStringArray(v.tags) &&
     typeof v.favorite === 'boolean' &&
-    isFiniteNumber(v.createdAt) &&
-    isFiniteNumber(v.updatedAt)
-  );
-}
-
-function isProject(v: unknown): v is Project {
-  if (!isRecord(v)) return false;
-  return (
-    isNonEmptyString(v.id) &&
-    isNonEmptyString(v.slug) &&
-    isString(v.name) &&
-    isString(v.description) &&
-    isString(v.repoUrl) &&
-    isStringArray(v.tags) &&
     isFiniteNumber(v.createdAt) &&
     isFiniteNumber(v.updatedAt)
   );

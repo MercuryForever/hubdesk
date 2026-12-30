@@ -2,7 +2,7 @@ import { db, tombstoneKey } from '../db';
 import type { SyncCollection, Tombstone } from '../types';
 import { SyncConflictError, SyncError, type DataSnapshot, type SyncAdapter } from './adapter';
 import { suppressNotify } from './events';
-import { mergeSnapshot, stableStringify } from './merge';
+import { mergeProjects, mergeSnapshot, stableStringify } from './merge';
 
 interface SyncableItem {
   id: string;
@@ -63,13 +63,15 @@ async function applyItems<T extends SyncableItem>(
   for (const id of toDelete) await ops.remove(id);
 }
 
-async function applyTombstones(merged: Tombstone[]): Promise<void> {
+async function applyTombstones(merged: Tombstone[]): Promise<Map<string, Tombstone>> {
   const current = new Map((await db.tombstones.toArray()).map((t) => [t.key, t]));
   const toPut = merged.filter((t) => {
     const cur = current.get(t.key);
     return !cur || t.deletedAt > cur.deletedAt;
   });
   if (toPut.length > 0) await db.tombstones.bulkPut(toPut);
+  for (const tomb of toPut) current.set(tomb.key, tomb);
+  return current;
 }
 
 export async function applySnapshotToLocal(merged: DataSnapshot): Promise<void> {
@@ -149,9 +151,13 @@ export async function applySnapshotToLocal(merged: DataSnapshot): Promise<void> 
         tombstoneMap,
         'assets',
       );
+      // A form or milestone may have changed during pull/push, even when its
+      // project timestamp is lower than a remote log entry. Join again in the write transaction.
+      const currentProjects = await db.projects.toArray();
+      const currentTombs = await applyTombstones(merged.tombstones);
       await applyItems(
         {
-          getAll: () => db.projects.toArray(),
+          getAll: async () => currentProjects,
           putMany: async (items) => {
             await db.projects.bulkPut(items);
           },
@@ -159,8 +165,8 @@ export async function applySnapshotToLocal(merged: DataSnapshot): Promise<void> 
             await db.projects.delete(id);
           },
         },
-        merged.projects,
-        tombstoneMap,
+        mergeProjects(currentProjects, merged.projects, currentTombs),
+        currentTombs,
         'projects',
       );
       await applyItems(
@@ -173,11 +179,14 @@ export async function applySnapshotToLocal(merged: DataSnapshot): Promise<void> 
             await db.projectDocs.delete(id);
           },
         },
-        merged.projectDocs,
-        tombstoneMap,
+        // A project deleted during sync also tombstones its docs. Don't reinsert orphaned docs.
+        merged.projectDocs.filter((doc) => {
+          const tomb = currentTombs.get(tombstoneKey('projectDocs', doc.id));
+          return !tomb || tomb.deletedAt < doc.updatedAt;
+        }),
+        currentTombs,
         'projectDocs',
       );
-      await applyTombstones(merged.tombstones);
     });
   });
 }

@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Calendar as CalendarIcon, Check, ListTodo, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { db, deleteTodo, uid } from '../lib/db';
+import { db, deleteTodo, toggleTodo, uid } from '../lib/db';
 import { formatDue, isOverdue, todayStr } from '../lib/date';
 import { parseQuickAdd } from '../lib/quickAdd';
 import type { Priority, Todo } from '../lib/types';
@@ -88,15 +88,6 @@ export default function TodosPage() {
     if (p.dueDate) todo.dueDate = p.dueDate;
     await db.todos.add(todo);
     setDraft('');
-  };
-
-  const toggleTodo = async (t: Todo) => {
-    await db.todos.where('id').equals(t.id).modify((item) => {
-      item.done = !item.done;
-      if (item.done) item.completedAt = Date.now();
-      else delete item.completedAt;
-      item.updatedAt = Date.now();
-    });
   };
 
   const showPreview = draft.trim() !== '' && (parsed.priority !== 'none' || parsed.project || parsed.dueDate);
@@ -209,7 +200,7 @@ export default function TodosPage() {
                     key={t.id}
                     todo={t}
                     highlighted={t.id === focusId}
-                    onToggle={() => void toggleTodo(t)}
+                    onToggle={() => void toggleTodo(t.id)}
                     onEdit={() => setEditingId(t.id)}
                     onDelete={() => void deleteTodo(t.id)}
                   />

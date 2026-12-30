@@ -2,6 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, Check, Copy, FileText, FolderKanban, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import ProjectBoard from '../components/projects/ProjectBoard';
+import { isMemory } from '../lib/projectBoard';
 import ProjectDocEditor from '../components/projects/ProjectDocEditor';
 import ProjectFormModal from '../components/projects/ProjectFormModal';
 import ProjectLogPanel from '../components/projects/ProjectLogPanel';
@@ -10,19 +12,31 @@ import { addProjectNote, buildProjectContext, DOC_KIND_META } from '../lib/proje
 import type { ProjectDoc } from '../lib/types';
 import { cn, copyText, formatTime } from '../lib/utils';
 
-type Tab = 'readme' | 'plan' | 'status' | 'log' | 'note';
+type Tab = 'board' | 'readme' | 'plan' | 'status' | 'log' | 'note';
 const TAB_ORDER: Tab[] = ['readme', 'plan', 'status', 'log', 'note'];
 
 export default function ProjectDetailPage() {
   const { id = '' } = useParams();
+  return <ProjectDetail key={id} id={id} />;
+}
+
+function ProjectDetail({ id }: { id: string }) {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const project = useLiveQuery(async () => (await db.projects.get(id)) ?? null, [id]);
-  const docs =
-    useLiveQuery(() => db.projectDocs.where('projectId').equals(id).toArray(), [id]) ?? [];
+  // Mount the editor only after its document has loaded, never with a temporary template.
+  const data = useLiveQuery(async () => {
+    const [project, docs] = await Promise.all([
+      db.projects.get(id), db.projectDocs.where('projectId').equals(id).toArray(),
+    ]);
+    return { project: project ?? null, docs };
+  }, [id]);
+  const project = data?.project;
+  const docs = data?.docs ?? [];
 
+  const memory = !!project && isMemory(project.slug);
+  const tabs: Tab[] = memory ? TAB_ORDER : ['board', ...TAB_ORDER];
   const rawTab = params.get('tab');
-  const tab: Tab = TAB_ORDER.includes(rawTab as Tab) ? (rawTab as Tab) : 'readme';
+  const tab: Tab = tabs.includes(rawTab as Tab) ? (rawTab as Tab) : 'readme';
   const setTab = (next: Tab) => {
     const query = new URLSearchParams(params);
     if (next === 'readme') query.delete('tab');
@@ -66,20 +80,20 @@ export default function ProjectDetailPage() {
 
   const handleDelete = async () => {
     await deleteProject(project.id);
-    navigate('/projects', { replace: true });
+    navigate(memory ? '/memories' : '/projects', { replace: true });
   };
 
   const countFor = (t: Tab) => (t === 'log' ? logs.length : t === 'note' ? notes.length : 0);
 
   return (
     <div className="flex h-full flex-col">
-      <div className="shrink-0 border-b border-indigo-100 dark:border-indigo-400/15">
+      <div className="max-h-[45%] shrink-0 overflow-y-auto border-b [overflow-wrap:anywhere] border-indigo-100 dark:border-indigo-400/15">
         <div className="px-3 pt-3 sm:px-5 md:px-8">
           <div className="flex flex-wrap items-center gap-2">
             <button
-              onClick={() => navigate('/projects')}
-              title="返回项目列表"
-              aria-label="返回项目列表"
+              onClick={() => navigate(memory ? '/memories' : '/projects')}
+              title={memory ? '返回记忆中心' : '返回项目列表'}
+              aria-label={memory ? '返回记忆中心' : '返回项目列表'}
               className="rounded-md p-1.5 text-zinc-500 transition-colors hover:bg-indigo-50 hover:text-zinc-800 dark:hover:bg-white/5 dark:hover:text-zinc-100"
             >
               <ArrowLeft size={18} />
@@ -87,10 +101,10 @@ export default function ProjectDetailPage() {
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
               <FolderKanban size={17} />
             </div>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-32 flex-1">
               <div className="flex flex-wrap items-baseline gap-x-2">
                 <h1 className="truncate text-lg font-semibold">{project.name}</h1>
-                <span className="font-mono text-[11px] text-zinc-400">{project.slug}</span>
+                <span className="truncate font-mono text-[11px] text-zinc-400">{project.slug}</span>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -164,7 +178,7 @@ export default function ProjectDetailPage() {
           )}
 
           <nav className="mt-2.5 flex gap-1 overflow-x-auto">
-            {TAB_ORDER.map((t) => {
+            {tabs.map((t) => {
               const count = countFor(t);
               return (
                 <button
@@ -178,7 +192,7 @@ export default function ProjectDetailPage() {
                       : 'border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200',
                   )}
                 >
-                  {DOC_KIND_META[t].label}
+                  {t === 'board' ? '推进面板' : DOC_KIND_META[t].label}
                   {count > 0 && (
                     <span className="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10px] text-zinc-500 dark:bg-white/10 dark:text-zinc-400">
                       {count}
@@ -192,6 +206,7 @@ export default function ProjectDetailPage() {
       </div>
 
       <div className="min-h-0 flex-1">
+        {tab === 'board' && <ProjectBoard key={id} project={project} onEdit={() => setEditOpen(true)} />}
         {(tab === 'readme' || tab === 'plan' || tab === 'status') && (
           <ProjectDocEditor
             key={`${project.id}:${tab}`}

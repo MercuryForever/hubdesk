@@ -25,6 +25,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { db } from '../lib/db';
+import { isMemory } from '../lib/projectBoard';
 import { DOC_KIND_META } from '../lib/projects';
 import { copyText } from '../lib/utils';
 import { useSyncStore } from '../store/sync';
@@ -47,8 +48,12 @@ export default function CommandPalette() {
   const [search, setSearch] = useState('');
 
   const todos = useLiveQuery(() => db.todos.toArray(), [], []);
-  const projects = useLiveQuery(() => db.projects.orderBy('updatedAt').reverse().toArray(), [], []);
-  const projectDocs = useLiveQuery(() => db.projectDocs.orderBy('updatedAt').reverse().toArray(), [], []);
+  const projects = useLiveQuery(() => db.projects.orderBy('updatedAt').reverse().filter((p) => !isMemory(p.slug)).toArray(), [], []);
+  const projectDocs = useLiveQuery(async () => {
+    if (!open || !search.trim()) return [];
+    const docs = await db.projectDocs.where('projectId').anyOf(projects.map((p) => p.id)).sortBy('updatedAt');
+    return docs.reverse();
+  }, [open, !!search.trim(), projects], []);
   const notes = useLiveQuery(() => db.notes.orderBy('updatedAt').reverse().toArray(), [], []);
   const bookmarks = useLiveQuery(() => db.bookmarks.toArray(), [], []);
   const events = useLiveQuery(() => db.events.toArray(), [], []);
@@ -70,6 +75,7 @@ export default function CommandPalette() {
   const commands = useMemo(
     () => [
       { id: 'nav-todos', label: '前往：待办', icon: ListTodo, run: () => navigate('/todos') },
+      { id: 'nav-memories', label: '前往：记忆中心', icon: FolderKanban, run: () => navigate('/memories') },
       { id: 'nav-projects', label: '前往：项目', icon: FolderKanban, run: () => navigate('/projects') },
       { id: 'nav-notes', label: '前往：笔记', icon: FileText, run: () => navigate('/notes') },
       { id: 'nav-bookmarks', label: '前往：书签导航', icon: Bookmark, run: () => navigate('/bookmarks') },
@@ -196,7 +202,7 @@ export default function CommandPalette() {
                   <Command.Item
                     key={p.id}
                     value={`project-${p.id}`}
-                    onSelect={() => run(() => navigate(`/projects/${encodeURIComponent(p.id)}`))}
+                    onSelect={() => run(() => navigate(`/projects/${encodeURIComponent(p.id)}?tab=board`))}
                     className={itemCls}
                   >
                     <FolderKanban size={15} className="shrink-0 text-zinc-500" />

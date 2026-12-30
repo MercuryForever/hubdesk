@@ -53,6 +53,15 @@ export function tombstoneKey(collection: SyncCollection, id: string): string {
   return `${collection}:${id}`;
 }
 
+export async function toggleTodo(id: string): Promise<void> {
+  await db.todos.where('id').equals(id).modify((item) => {
+    item.done = !item.done;
+    item.updatedAt = Date.now();
+    if (item.done) item.completedAt = item.updatedAt;
+    else delete item.completedAt;
+  });
+}
+
 export async function deleteTodo(id: string): Promise<void> {
   const now = Date.now();
   await db.transaction('rw', db.todos, db.tombstones, async () => {

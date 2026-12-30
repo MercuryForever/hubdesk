@@ -35,6 +35,8 @@ export default function App() {
           <Route index element={<Navigate to="/todos" replace />} />
           <Route path="todos" element={<TodosPage />} />
           <Route path="projects" element={<ProjectsPage />} />
+          <Route path="memories" element={<ProjectsPage key="memory" memory />} />
+          <Route path="memories/:id" element={<ProjectDetailPage />} />
           <Route path="projects/:id" element={<ProjectDetailPage />} />
           <Route path="notes" element={<NotesPage />} />
           <Route path="bookmarks" element={<BookmarksPage />} />

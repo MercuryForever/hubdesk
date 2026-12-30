@@ -61,7 +61,27 @@ export interface Asset {
 
 export type ProjectDocKind = 'readme' | 'plan' | 'status' | 'note' | 'log';
 
+export interface Milestone {
+  updatedAt?: number;
+  position?: number;
+  id: string;
+  title: string;
+  accepted: boolean;
+}
+
+export interface ProjectTracking {
+  phase?: import('./projectBoard').Phase;
+  goal?: string;
+  nextStep?: string;
+  owner?: string;
+  blocker?: string;
+}
+
 export interface Project {
+  tracking?: ProjectTracking;
+  trackingUpdatedAt?: Partial<Record<keyof ProjectTracking, number>>;
+  deletedMilestoneIds?: string[];
+  milestones?: Milestone[];
   id: string;
   slug: string;
   name: string;
