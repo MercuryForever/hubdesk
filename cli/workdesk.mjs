@@ -67,6 +67,11 @@ const HELP = `Hubdesk CLI ${VERSION} — 让 agent 读写工作台里的项目�
   workdesk agent heartbeat
   workdesk send <agent-id|*> <正文> [--kind message|question|task|handoff] [--subject ...] [--project <slug>] [--file <路径>]
   workdesk inbox [--unread] [--all] [--json]
+  workdesk inbox --etag-check [--loop] [--interval 45] [--dry-run | --handoff --thread <专用UUID> --codex-exe <官方路径> [--receipt-dir <专用outputs绝对路径>]]
+  workdesk inbox --guard-probe [--handoff --thread <专用UUID> --codex-exe <官方路径> [--receipt-dir <专用outputs绝对路径>]]
+  workdesk inbox [--guard-probe] --guard-status [--thread <专用UUID> --receipt-dir <专用outputs绝对路径>]
+  workdesk inbox --guard-pause | --guard-resume
+  workdesk inbox --guard-started <交接编号>  （仅供专用本地接收端回执）
   workdesk ack <消息id>
   workdesk claim <消息id> [--lease-minutes 120]
   workdesk done <消息id>
@@ -146,6 +151,13 @@ async function main() {
   if (flags.help) {
     console.log(HELP);
     return;
+  }
+
+  // Keep guard and receipt paths independent of the normal config/token/gh lookup.
+  if (command === 'inbox' && argv.slice(1).some(arg =>
+    /^--(etag-check|guard-|loop|interval|dry-run|handoff|thread|codex-exe|receipt-dir)/.test(arg))) {
+    const { runGuard } = await import('./dot-guard.mjs');
+    return runGuard(argv.slice(1));
   }
 
   if (command === 'config') {

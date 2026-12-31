@@ -9,6 +9,6 @@
     "workdesk-mcp": "./mcp.mjs"
   },
   "scripts": {
-    "test": "node --test workdesk.test.mjs"
+    "test": "node --test workdesk.test.mjs dot-guard.test.mjs"
   }
 }

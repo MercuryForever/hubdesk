@@ -101,6 +101,88 @@ node cli/workdesk.mjs reply <消息id> "已完成，见 log"
 node cli/workdesk.mjs done <消息id>
 ```
 
+## Windows 上的 dot 收件箱守门员
+
+用于由同一台电脑上的专用接收端登记新事件。仅支持 Node 24 或更新的兼容版本，使用内置 `node:sqlite`，无额外 npm 包。普通 `inbox` 和 MCP 仍走原协议。
+
+### 观察与交接
+
+从 Hubdesk 根目录运行。由部署方在启动时向守门员进程单独注入短期、最小只读权限的 `WORKDESK_GUARD_TOKEN`。不复用普通工作台配置、`gh` 或其他令牌，缺少专用凭据就退出。不要把凭据放进命令行、脚本、计划任务定义或日志。
+
+```powershell
+# 单轮，只观察。会持久记录当前所有有效未读 ID，后续启用交接时也会处理这批积压。
+node cli/workdesk.mjs inbox --etag-check
+
+# 前台循环，每 45 秒检查。可选 30–60 整秒，Ctrl+C 停止。
+node cli/workdesk.mjs inbox --etag-check --loop --interval 45 --dry-run
+
+# 只看本地计数及时间，无需网络或凭据
+node cli/workdesk.mjs inbox --guard-status
+
+# 本地持久暂停正式派发，轮询仍继续观察。已提交的启动不能撤回。
+node cli/workdesk.mjs inbox --guard-pause
+# 人工排障后恢复，同时给所有仍有效且已耗尽次数的事件重新分配 3 次机会
+node cli/workdesk.mjs inbox --guard-resume
+```
+
+固定读取 `MercuryForever/misc-backup` 的 `main` 分支 `data/messages.json`，仅对 GitHub Contents API 做 raw GET，拒绝重定向。首轮 200 需要有效 ETag、v1 JSON 和 items 数组，响应上限 16 MiB。后续携带 If-None-Match。只收 CLI/Muse 标准小写 UUIDv4、明确发给 dot、未认领、状态 unread、类型与字段合法的消息。广播、其他收件人、重复或歧义 ID、非规范记录不交接。发送者沿用 CLI 和 Muse 的非空字符串规则，支持大小写、空格与中文，不把发送者名称视为命令或身份凭证。新快照中消失、已读或已转派的事件退出待办。304 沿用已提交的待办。守门员从不 claim、ack、reply、done 或读取数据仓的其他文件。
+
+GET 超时 10 秒。异常时保留之前的 ETag 和事件，暂停本轮派发。轮询退避从 30 秒起至 15 分钟，403/429/503 至少等 60 秒并遵守 Retry-After，仅在 X-RateLimit-Remaining 明确为 0 时才额外等待配额重置，最长 24 小时。单轮检查失败或命令启动失败退出 1，正常、退避或已有实例在处理时退出 0。退出码只描述检查过程。
+
+### 专用接收端
+
+先以同一 Windows 账户准备独立的本地 Codex 接收线程。不要使用日常聊天、最近会话或云端 Dot 的 ID。接收进程必须由运行环境提供与目标 UUID 一致的 `CODEX_THREAD_ID`，请勿手工设置或代签。只有专用线程通过合成探针后才启用实际交接。
+
+```powershell
+$exe = Join-Path (Get-AppxPackage -Name OpenAI.Codex).InstallLocation 'app\resources\codex.exe'
+& $exe --version
+& $exe queue --help
+```
+
+#### 默认沙箱内的文件回执（显式选用）
+
+用 Node 24.2+，接收线程应能读取本仓库的 `cli/dot-receipt.mjs`，并能写自己的专用工作区。将 `$receiverUuid` 设为该线程 UUID，`$outputs` 设为已经批准且已存在的专用 `outputs` 目录的绝对路径。只在守门员侧运行以下命令。探针与状态查询无需凭据或数据仓连接。
+
+```powershell
+# 发一次合成探针。会触发本地排队，可能产生模型用量
+node cli/workdesk.mjs inbox --guard-probe --handoff --thread $receiverUuid --codex-exe $exe --receipt-dir $outputs
+
+# 等接收线程执行后，重复这一条导入迟到回执。不要重复发探针
+node cli/workdesk.mjs inbox --guard-probe --guard-status --thread $receiverUuid --receipt-dir $outputs
+
+# 仅在当前探针 verified=true、pending=0 且核对专用线程后，才考虑正式运行
+node cli/workdesk.mjs inbox --etag-check --loop --interval 45 --handoff --thread $receiverUuid --codex-exe $exe --receipt-dir $outputs
+
+# 在守门员侧离线导入正式回执并查状态。人工恢复前也可用这一条
+node cli/workdesk.mjs inbox --guard-status --thread $receiverUuid --receipt-dir $outputs
+```
+
+- 只接受本机固定盘上的专用目录，路径以 `\outputs` 结尾，不带末尾斜杠，最多 205 个 UTF-16 代码单元。路径各段限文字、组合标记、十进制数字、空格、点、短横线和下划线。拒绝相对路径、保留设备名、重解析点和链接。固定脚本和 Node 路径也要符合字符限制。Windows PowerShell 以固定代码检查路径属性和同目录无覆盖移动。若脚本、路径或权限不满足要求，停止交接并排查，不放宽沙箱。
+- 队列只携带固定提示、已验证的 Node、脚本和目录绝对路径及随机票据。由接收线程运行 `node <脚本绝对路径> <票据> <outputs绝对路径>`，无需工作台配置、网络或 SQLite。先独占写入随机临时文件并刷盘，再原子发布 `hubdesk-<票据>.json`。内容严格为 109 字节的版本、票据和运行时线程 UUID，不含消息 ID、正文或凭据。`receipt_published` 只表示文件已发布或已存在相同内容。
+- 守门员仅按已派发、有效且尚未确认的票据读取精确文件名。格式错误、线程不符、过大或被链接的文件均不能确认，且不会被覆盖。守门员不遍历或清理目录。回执与异常中断遗留的临时文件由本地维护者管理。仅用独占可信目录，禁止共享写入。这套机制无法抵御同一账户伪造环境、篡改文件或在检查与操作间恶意置换路径。
+- 带目录和线程的 `--guard-status` 会导入回执，`verified` 代表当前目标的探针是否有效。只用 `--guard-status` 时查看已有计数。实际交接会在重启、退避、304 和派发前检查迟到回执，SQLite 原子去重。历史累计的 `receiverStarted` 不能单独证明新探针已通过。
+
+#### 直接 SQLite 回执（兼容原有入口）
+
+仅限已能在本仓库运行并写入守门员状态库的专用线程。省略 `--receipt-dir`，先执行 `node cli/workdesk.mjs inbox --guard-probe --handoff --thread $receiverUuid --codex-exe $exe`，用 `node cli/workdesk.mjs inbox --guard-probe --guard-status` 查看累计启动数是否增加、待交接是否归零。此模式由接收线程按提示运行 `node cli/workdesk.mjs inbox [--guard-probe] --guard-started <交接编号>`。首次登记返回 `receiver_started` 和本地交接用消息 ID，重复或失效返回 `ignored`。文件模式的票据不能通过此入口登记。
+
+#### 派发、失败与恢复
+
+仅接受本机官方 x64 WindowsApps 包绝对路径和专用线程 UUID。通过参数数组启动 `queue --resume`，无 shell，不继承守门员凭据，12 秒超时。消息正文不会进入启动提示。回执仅证明本地接收步骤已经运行，不能认证模型身份、证明业务完成或证明云端 Dot 已被唤醒。
+
+探针使用独立的 `dot-probe-v1` 状态库，`--guard-probe` 单独使用只演练观察。每次新探针会撤回上次未完成的探针。正式派发要求最近一次实际派发的探针与线程、回执模式和目录身份一致。更换线程、目录、模式时需重新探针。每次派发新探针都会使旧正式票据失效，即使又切回原线程和目录。出现 `probe_required` 时停止并重新核对绑定。
+
+- 每轮最多派发一条。没有待交接事件时完全不启动 Codex。回执前即使命令返回 0 仍属待交接。每条消息最多自动派发 3 次（含首次），后两次分别至少等待 60、120 秒。新消息按发现时间、重试按到期时间一起排序。次数在启动前持久化，重启及切换线程都不重置。耗尽后保留待办并停止自动派发，同一有效票据的迟到回执仍可登记。人工恢复后旧票据失效。暂停或恢复遇到 `busy` 时操作未生效，请在轮询间隙重试。若反复出现 `command_returned` 却无回执，应停用交接，核查专用线程、权限、应用版本和本机守护进程。
+- 同一账户、本地状态目录下 SQLite 独占轮询锁，进程死亡自动释放。ETag 和待交接 ID 同事务提交后才启动命令。中断后下轮即使收到 304 也会重试到期事件。命令投递可能重复，回执按交接编号原子去重。进程可能在登记后、实际处理前中断，不保证端到端 exactly-once。
+- 状态位于 `%LOCALAPPDATA%\Hubdesk\dot-guard-v1`，缺少 LOCALAPPDATA 时使用用户主目录。仅保留 ETag、退避及暂停状态、dot 事件 ID、随机交接编号、线程 UUID 和探针绑定、尝试结果与时间。旧版首次升级会清除 ETag 以重扫此前可能漏掉的消息，保留历史 ID、回执、派发次数及退避期限。旧版未绑定的探针不能授权正式派发。保护此目录的账户访问权限，勿放在共享盘，不要在运行时清空。重建状态会重新发现仍未读的旧事件。
+- 轮询输出每行一个 JSON，查看 `http`、`observed`（本轮新发现）、`invalid`（异常及歧义记录数）、`filtered`（正常过滤数）、`pending`（含已耗尽）、`exhausted`、`paused`、`dispatch`、`receiverStarted`（累计）、`lastStartedAt`（毫秒）和 `retryAt`。不记录正文、原始异常、响应头、令牌或子进程输出。接收端返回的 ID 只供本地交接，勿转存到公共日志。
+
+### 后续部署与复验
+
+Windows 任务计划程序建议用普通用户“登录时”触发一次，选择“仅当用户登录时运行”和“已有实例时不启动新实例”。操作采用固定受信启动器，按需从受保护凭据源仅向 Node 进程注入专用凭据。工作目录设为本仓库，使用 node.exe 绝对路径和上面的前台循环参数，由进程负责秒级间隔。先观察再切换显式交接，应用更新后重新检查 CLI 路径和帮助。故障退出可设置延迟重启，停用时先禁用任务再停止循环。此仓库不会注册任务、配置凭据或启动常驻服务。
+
+离线复验运行 `node --test cli/dot-guard.test.mjs`。测试用临时目录、合成 fetch、模拟队列和独立 Node 回执进程，未连接实际 GitHub 或真实会话。若使用其他接收端，只在受信代码中替换 `pollOnce` 的 handoff 回调，回调参数仅为随机编号，返回 true 仅表示命令返回，仍需独立回执。调用 `pollOnce` 时显式提供已验证的 `thread`，文件模式另传 `receiptDir`，同样受探针、暂停和次数限制。
+
 ## 接入 agent
 
 ### 方式一：MCP（推荐）
